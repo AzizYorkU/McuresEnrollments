@@ -202,7 +202,9 @@ const shortYear = (y) => y.slice(0, 5) + y.slice(7);
 const enc = (s) => String(s).replace(/[%&=]/g, encodeURIComponent);
 const P = () => dash.params();
 const ALL_F = 'All fields';
-const fieldOf = (p) => p.field || ALL_F;
+// Filters taken off the page (2026-12-02): an old link that set one of them falls back to all students.
+const HIDDEN_SUBSET_PREFIXES = ['Credential: ', 'Year of study: '];
+const fieldOf = (p) => (!p.field || HIDDEN_SUBSET_PREFIXES.some((x) => p.field.startsWith(x)) ? ALL_F : p.field);
 const isCip2 = (f) => /^\d\d /.test(f);
 const fieldName = (f) => f; // shown with its 2-digit CIP code, e.g. "52 Business and management"
 const fieldCode = (p) => (isCip2(fieldOf(p)) ? fieldOf(p).split(' ')[0] : null);
@@ -439,9 +441,15 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.ux .ux-reset')) {
     if (gpick.inst) closeFields();
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
+    const gorder = dash.params().gorder; // the card order is a layout choice, not a filter: Reset keeps it
     dash.resetParams();
+    if (gorder === 'table') dash.setParams({ gorder });
     dash.draw('ov-list');
   }
+});
+// Compact View: swap the two cards (2026-12-02, user request), so the table can sit right under the filters.
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.ux .ux-gswap')) dash.setParams({ gorder: dash.params().gorder === 'table' ? 'strips' : 'table' });
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('.ux .ux-ovcol')) dash.setParams({ ovcol: e.target.value });
@@ -538,6 +546,7 @@ dash.onData(() => {
   document.querySelectorAll('.ux .ux-no-grad').forEach((n) => { n.hidden = p.level === 'All levels'; });
   document.querySelectorAll('.ux .ux-no-fy').forEach((n) => { n.hidden = !(filtered || p.level === 'Graduate'); });
   document.querySelectorAll('.ux .ux-md').forEach((c) => { c.checked = p.md !== 'out'; });
+  document.querySelectorAll('.ux .ux-glance').forEach((g) => g.classList.toggle('is-table-first', p.gorder === 'table'));
   document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
   document.querySelectorAll('.ux .ux-field-off').forEach((n) => { n.hidden = !filtered; });
@@ -617,7 +626,24 @@ dash.draw('field-select', (sel) => {
   const head = FIELD_PLAIN ? `Fields with York students (${at.length})` : p.year === FIRST ? `Fields with York students (${at.length})` : `Fields with York students (${at.length}): growth since 2012-13, York vs ${p.group}`;
   // Fields without York students aren't listed, unless one is already picked.
   const picked = not.filter((f) => f === fieldOf(p));
-  sel.replaceChildren(new Option(ALL_F), group(head, at, true), ...picked.map((f) => option(f, false)));
+  // Overview (2026-12-02, user request): fields split by York's growth since 2012-13 against the median of the
+  // other universities in the comparison group (same field, level and year). Ties count as above.
+  let groups = [group(head, at, true)];
+  if (pageOf(p) === 'overview' && p.year !== FIRST) {
+    const others = new Set(membersOf(p.group).filter((u) => u !== FOCUS));
+    const byField = d3.group(t.data.filter((r) => others.has(r.institution) && r.level === p.level && r.year === p.year
+      && isCip2(r.field) && r.change_base != null && Number.isFinite(+r.change_base)), (r) => r.field);
+    const side = (f) => {
+      const y = york.get(f)?.change_base;
+      const med = d3.median(byField.get(f) ?? [], (r) => +r.change_base);
+      return y == null || !Number.isFinite(+y) || med == null ? 'none' : +y >= med ? 'above' : 'below';
+    };
+    const by = d3.group(at, side);
+    const list = (k) => by.get(k) ?? [];
+    groups = [['above', 'Above median'], ['below', 'Below median'], ['none', 'No growth figure (no students in 2012-13)']]
+      .filter(([k]) => list(k).length).map(([k, label]) => group(`${label} (${list(k).length})`, list(k), true));
+  }
+  sel.replaceChildren(new Option(ALL_F), ...groups, ...picked.map((f) => option(f, false)));
   sel.value = fieldCode(p) ? fieldOf(p) : ALL_F;
   sel.classList.remove('is-above', 'is-below');
   const cur = !FIELD_PLAIN && fieldCode(p) && count(fieldOf(p)) > 0 ? tone(fieldOf(p)) : '';
@@ -2383,13 +2409,14 @@ function ovSmall(el, s) {
   });
 }
 // Compact View: "Where York stands". One dot strip per measure (every university in the comparison is a dot, York
-// orange, the median marked) and one table with all four measures side by side, so the view stays the same height
-// whatever the comparison group. The graduate share follows the medical box (md), growth the Domestic | International
-// radio (stu), as on their own tabs.
+// orange, the median marked) and one table with all five measures side by side, so the view stays the same height
+// whatever the comparison group. The graduate share follows the medical box (md), as on its own tab.
 const GLANCE = [
   { key: 'headcount', f: () => 'headcount', name: () => 'Headcount', log: true },
   { key: 'grad', f: (p) => ovKey('grad_share', p), name: (p) => 'Graduate share' + (p.md === 'out' ? '' : ' (incl. medical)') },
-  { key: 'growth', f: (p) => ovKey('dom_growth', p), name: (p) => (p.stu === 'intl' ? 'International' : 'Domestic') + ' growth since 2012-13', signed: true },
+  // Both growth strips at once (2026-12-02, user request), instead of the Domestic | International switch.
+  { key: 'dgrowth', f: () => 'dom_growth', name: () => 'Domestic growth since 2012-13', signed: true },
+  { key: 'igrowth', f: () => 'intl_growth', name: () => 'International growth since 2012-13', signed: true },
   { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
 ];
 const glanceFmt = (f) => (f === 'headcount' ? fmtN : LISTS[f].fmt);
@@ -2419,7 +2446,7 @@ dash.draw('ov-strips', (el) => {
   const labelW = narrow ? 0 : 230, rankW = narrow ? 0 : 90, rowH = narrow ? 92 : 70;
   const H = GLANCE.length * rowH;
   const { svg, tip } = svgIn(el, W, H);
-  svg.attr('role', 'img').attr('aria-label', 'York against each university in the comparison on four measures: ' + GLANCE.map((m) => {
+  svg.attr('role', 'img').attr('aria-label', 'York against each university in the comparison on five measures: ' + GLANCE.map((m) => {
     const y = york?.[m.key];
     return `${m.name(p)}: ${y == null ? 'not available' : glanceFmt(m.f(p))(y) + `, ${york['rank_' + m.key]} of ${york['n_' + m.key]}`}`;
   }).join('; ') + '.');
@@ -2485,7 +2512,7 @@ dash.draw('glance-rows', (tb) => {
   if (!gateRows(tb, ['totals', 'group_totals', 'peer_groups'], 5)) return;
   const p = P();
   table.querySelectorAll('th[data-glance]').forEach((th) => {
-    th.querySelector('.ux-sort').textContent = th.dataset.glance === 'growth' ? (p.stu === 'intl' ? 'Intl growth' : 'Domestic growth') : th.dataset.label;
+    th.querySelector('.ux-sort').textContent = th.dataset.label;
   });
   const list = glanceData(p);
   sortRows(list, table);

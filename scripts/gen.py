@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": ""}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -285,8 +285,6 @@ html = f"""<meta name="dash-one-writer">
           <option>Graduate</option>
         </select>
       </label>
-      <label class="ux-field">Credential <select id="f-credential" class="ux-subset" data-draw="subset-select" data-subset="credential" data-source="totals"></select></label>
-      <label class="ux-field">Year of study <select id="f-studyyear" class="ux-subset" data-draw="subset-select" data-subset="studyyear" data-source="totals"></select></label>
       <label class="ux-field ux-field-wide">Field of study <select id="f-field" class="ux-field-select" data-draw="field-select" data-source="totals group_totals"></select></label>
       <label class="ux-field">Citizenship <select id="f-citizen" class="ux-subset" data-draw="subset-select" data-subset="citizen" data-source="totals"></select></label>
       <label class="ux-field">Gender <select id="f-gender" class="ux-subset" data-draw="subset-select" data-subset="gender" data-source="totals"></select></label>
@@ -306,16 +304,15 @@ html = f"""<meta name="dash-one-writer">
       <div class="ux-ovcompact" data-ovpanel="compact">
       <div class="ux-glance" id="figures">
         <div class="ux-card" id="glance-card">
-          <h2>Where York stands</h2>
+          <div class="ux-ghead"><h2>Where York stands</h2><button class="ux-btn ux-gswap" type="button" title="Swap the two cards">⇅ Move up</button></div>
           <div class="ux-glance-ctl">
             <label class="ux-gtoggle ux-md-field" title="MD students and medical residents, which this data counts as undergraduates"><input type="checkbox" class="ux-md"> Include medical students in graduate share</label>
-            <div class="ux-stu" role="radiogroup" aria-label="Growth of"><span class="ux-stu-l">Growth of</span><label class="ux-gtoggle"><input type="radio" name="stu-glance" value="dom" checked> Domestic</label><label class="ux-gtoggle"><input type="radio" name="stu-glance" value="intl"> International</label></div>
           </div>
           <p class="ux-note">Each dot is a university in the comparison; York is orange and the black tick is the median (York included). York’s rank is on the right, red when it’s in the bottom half. Hover a dot for its university. Selected year and study level.</p>
           <div class="ux-strips dash-skeleton" data-draw="ov-strips" data-source="totals group_totals peer_groups"></div>
         </div>
         <div class="ux-card" id="glance-table-card">
-          <h2>All measures by university</h2>
+          <div class="ux-ghead"><h2>All measures by university</h2><button class="ux-btn ux-gswap" type="button" title="Swap the two cards">⇅ Move up</button></div>
           <p class="ux-note">Each figure with its rank in the comparison (#). Click a heading to sort. Peers (combined): the group’s members added together, not ranked. Growth is since 2012-13; domestic is all students less international. Graduate share, growth and international share are only available for all students, so they show — with a filter.</p>
           <div class="ux-scroll ux-scroll-tall">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
@@ -323,7 +320,8 @@ html = f"""<meta name="dash-one-writer">
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
                 <th class="ux-num" data-glance="headcount" data-label="Headcount"><button class="ux-sort" data-sort="headcount">Headcount</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
-                <th class="ux-num" data-glance="growth" data-label="Growth"><button class="ux-sort" data-sort="growth">Domestic growth</button></th>
+                <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
+                <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
               </tr></thead>
               <tbody data-draw="glance-rows"></tbody>

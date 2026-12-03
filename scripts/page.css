@@ -10,8 +10,8 @@
 .ux-note-below { margin-top: var(--cds-gap-sm); }
 .ux-msg { margin: 0; padding: var(--cds-pad-md) var(--cds-pad-lg); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg-muted); }
 
-/* Filters: two compact rows (Year, Compare with, Study level, Credential, Year of study, Field of study | Citizenship, Gender, Reset). */
-.ux-filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: end; max-width: 84rem; }
+/* Filters: one compact row (Year, Compare with, Study level, Field of study (wide), Citizenship, Gender, Reset). */
+.ux-filters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: end; max-width: 84rem; }
 .ux .ux-filters .ux-field { gap: 2px; }
 .ux .ux-filters select { width: 100%; max-width: none; }
 .ux-reset-cell { justify-items: start; }
@@ -287,6 +287,12 @@
 
 /* Compact View: Where York stands (dot strips) + all measures by university. */
 .ux-glance { display: grid; gap: var(--cds-gap-md); }
+/* Card order (gorder: strips | table): the lower card's heading has a "Move up" button. */
+.ux-glance.is-table-first #glance-table-card { order: -1; }
+.ux-ghead { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
+.ux-ghead h2 { margin: 0; }
+.ux-gswap { flex: none; font-size: var(--cds-font-size-caption); }
+.ux-glance:not(.is-table-first) #glance-card .ux-gswap, .ux-glance.is-table-first #glance-table-card .ux-gswap { display: none; }
 .ux-glance-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
 .ux-stu-l { color: var(--color-fg-muted); }
 .ux-strips { position: relative; min-height: 280px; }
