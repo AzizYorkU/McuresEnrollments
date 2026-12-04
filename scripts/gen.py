@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips"}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -333,7 +333,11 @@ html = f"""<meta name="dash-one-writer">
     </section>
 
     <section class="ux-page" data-page="growth" id="growth" hidden>
-      <div class="ux-card" id="growth-card">
+      <div class="ux-tabs ux-gviewtabs" role="group" aria-label="Growth view">
+        <button class="ux-tab ux-gviewtab" type="button" data-gview="inst" aria-pressed="true">Institution by Study fields</button>
+        <button class="ux-tab ux-gviewtab" type="button" data-gview="field" aria-pressed="false">Study fields by Institutions</button>
+      </div>
+      <div class="ux-card" id="growth-card" data-gpanel="inst">
         <h2>Growth since 2012-13</h2>
         <p class="ux-note"><span data-gunit="pct">Percentage change in headcount since 2012-13, so institutions of any size compare.</span><span data-gunit="heads" hidden>Number of students each year. Peers combined isn’t plotted because its total would flatten the other lines; hover the chart to see it.</span> Hover a grey line to name the peer; click any line to see how that institution’s fields of study grew or dropped, and pick a field to see its detailed programs (untick Show fields of study to see all its programs at once).</p>
         <div class="ux-card-head">
@@ -357,6 +361,28 @@ html = f"""<meta name="dash-one-writer">
           </div>
         </div>
         <p class="ux-note" data-gunit="pct">The scale stops near the fastest-growing peers; a small institution growing from a low base can run off the top.</p>
+      </div>
+      <div class="ux-card" id="gfield-card" data-gpanel="field" hidden>
+        <h2>Study fields by Institutions</h2>
+        <p class="ux-note">Pick a field of study, then one of its detailed programs (or the whole field), to see how each university’s enrolment in it changed since 2012-13. The lists show York’s change to the selected year; fields and programs York doesn’t have are listed last. <span data-gunit="pct">Universities with no students in 2012-13 have no % change, so they’re only in the # of heads view.</span><span data-gunit="heads" hidden>Peers combined isn’t plotted as heads, as its total would flatten the other lines; it’s in the table.</span> Hover a grey line to name the university; click a line or a table row to highlight it.</p>
+        <div class="ux-card-head">
+          <div class="ux-legend-static"><span class="ux-key"><i class="ux-sw" data-i="0"></i>York</span><span class="ux-key" data-gunit="pct"><i class="ux-sw" data-i="1"></i>Peers combined</span><span class="ux-key"><i class="ux-sw" data-muted></i>Each peer</span></div>
+          <div class="ux-gunit" role="radiogroup" aria-label="Plot growth as"><label class="ux-gtoggle"><input type="radio" name="gunit-f" value="pct" checked> %</label><label class="ux-gtoggle"><input type="radio" name="gunit-f" value="heads"> # of heads</label></div>
+        </div>
+        <div class="ux-fpwrap">
+          <div class="ux-fpcol"><p class="ux-fp-h">1. Field of study</p><div class="ux-glist ux-fplist" data-draw="fp-fields" data-source="totals peer_groups" role="listbox" aria-label="Fields of study"></div></div>
+          <div class="ux-fpcol"><p class="ux-fp-h">2. Program</p><div class="ux-glist ux-fplist" data-draw="fp-progs" data-source="totals cip peer_groups" role="listbox" aria-label="Detailed programs"></div></div>
+          <div class="ux-fpcol ux-fpmain">
+            <div class="ux-fpblock ux-fpblock-chart">
+              <div class="ux-ghead"><p class="ux-fp-h" data-draw="fp-title" data-source="totals cip peer_groups"></p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+              <div class="ux-chart ux-chart-big dash-skeleton" data-draw="fp-chart" data-source="totals cip peer_groups"></div>
+            </div>
+            <div class="ux-fpblock ux-fpblock-table">
+            <div class="ux-ghead"><p class="ux-fp-h">By university</p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+            <div class="ux-scroll ux-scroll-short"><table class="ux-table ux-fp-table"><thead><tr><th class="ux-fp-th">University</th><th class="ux-num ux-fp-th" data-fp-col="base">2012-13</th><th class="ux-num ux-fp-th" data-fp-col="end">Selected year</th><th class="ux-num ux-fp-th">Change</th><th class="ux-num ux-fp-th">Change %</th></tr></thead><tbody data-draw="fp-rank" data-source="totals cip peer_groups"></tbody></table></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

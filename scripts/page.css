@@ -303,3 +303,38 @@
 .ux-glance-table tr.is-comb td { color: var(--color-fg-muted); border-top: 1px dashed var(--color-border-line); }
 
 .ux-sort.ux-nosort { display: block; cursor: default; }
+/* Growth page, Study fields by Institutions: field list, program list, chart + table. */
+.ux-gviewtabs { margin-bottom: var(--cds-gap-sm); }
+.ux-fpwrap { display: grid; gap: var(--cds-gap-md); grid-template-columns: minmax(12rem, 16rem) minmax(13rem, 19rem) minmax(0, 1fr); align-items: start; margin-top: var(--cds-gap-sm); }
+.ux-fpcol { display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+.ux-fp-h { margin: 0; font-size: var(--cds-font-size-body); font-weight: 600; }
+.ux .ux-fp-h b { font-weight: 600; }
+.ux-fpmain .ux-fp-h { font-weight: normal; }
+.ux-fplist { height: 40rem; }
+.ux-gli.is-none { --hl: var(--color-fg-muted); color: var(--color-fg-muted); }
+.ux-gli.is-none .ux-gli-v { color: var(--color-fg-muted); font-weight: normal; }
+.ux-gli.ux-fp-all { border-bottom: 1px solid var(--color-border-line); font-style: italic; }
+.ux-fp-th { padding: var(--cds-pad-xs) var(--cds-pad-sm) !important; }
+.ux-fp-table tr.is-york td { background: color-mix(in srgb, var(--series-0) 14%, transparent); font-weight: 600; }
+.ux-fp-table tr.is-comb td { color: var(--color-fg-muted); font-style: italic; }
+.ux-fp-table tr.is-peer { cursor: pointer; }
+.ux-fp-table tr.is-peer:hover td { background: color-mix(in srgb, var(--color-fg) 5%, transparent); }
+.ux-fp-table tr.is-picked td { background: color-mix(in srgb, var(--color-fg) 10%, transparent); font-weight: 600; }
+.ux-fp-table td.is-up { color: var(--color-ok); }
+.ux-fp-table td.is-down { color: var(--color-bad); }
+@media (max-width: 70rem) { .ux-fpwrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ux-fpmain { grid-column: 1 / -1; } .ux-fplist { height: 22rem; } }
+@media (max-width: 40rem) { .ux-fpwrap { grid-template-columns: minmax(0, 1fr); } }
+/* Chart / table swap on Study fields by Institutions (fporder): the button shows on the lower block only. */
+.ux-fpblock { display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+.ux-fpmain.is-table-first .ux-fpblock-table { order: -1; }
+.ux-fpmain:not(.is-table-first) .ux-fpblock-chart .ux-fpswap, .ux-fpmain.is-table-first .ux-fpblock-table .ux-fpswap { display: none; }
+.ux-fpmain .ux-ghead { min-height: 1.9rem; }
+/* Growth page: tighter top, so the charts sit higher (the tabs name the card, so its heading is dropped). */
+.ux-main:has(> #growth:not([hidden])) { gap: var(--cds-gap-sm); }
+.ux-main:has(> #growth:not([hidden])) .ux-fbar-wrap { margin-top: calc(-1 * var(--cds-gap-sm)); }
+.ux-main:has(> #growth:not([hidden])) h1 { font-size: 1.35rem; }
+#growth.ux-page { gap: var(--cds-gap-xs); }
+#growth .ux-gviewtabs { margin-bottom: 0; }
+#growth > .ux-card > h2 { display: none; }
+#growth > .ux-card { padding: var(--cds-pad-sm) var(--cds-pad-lg) var(--cds-pad-lg); gap: var(--cds-gap-xs); }
+#growth .ux-fpwrap { margin-top: 0; }

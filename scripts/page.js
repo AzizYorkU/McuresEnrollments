@@ -175,6 +175,8 @@ const FOCUS = 'York';
 const FIRST = '2012-2013';
 // Growth page panel: the institution whose line was clicked (see openFields).
 const gpick = { kind: null, inst: null, field: null, prog: null, allProgs: false }; // allProgs: fields hidden, every program shown
+// The Growth page's tabs: Institution by Study fields (inst) or Study fields by Institutions (field).
+const gView = (p) => (p.gview === 'field' ? 'field' : 'inst');
 const gHeads = (p) => p.gunit === 'heads'; // the Growth page's radio; up here because onData reads it
 // Overview tabs: the compact three panels, or one panel with a 3D chart (the tab is the panel's field).
 // ovcol is the single number column those panels show. Up here because onData reads them.
@@ -435,20 +437,28 @@ document.addEventListener('click', (e) => {
     dash.setLink(pageOf(P()));
     return;
   }
+  const gv = e.target.closest('.ux .ux-gviewtab');
+  if (gv) {
+    if (gpick.inst) closeFields();
+    dash.setParams({ gview: gv.dataset.gview });
+    return;
+  }
   if (e.target.matches('.ux .ux-gunit input')) { dash.setParams({ gunit: e.target.value }); return; }
   if (e.target.closest('.ux .ux-gclose')) { closeFields(); return; }
   if (e.target.matches('.ux .ux-gfields')) { setAllProgs(!e.target.checked); return; }
   if (e.target.closest('.ux .ux-reset')) {
     if (gpick.inst) closeFields();
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
-    const gorder = dash.params().gorder; // the card order is a layout choice, not a filter: Reset keeps it
+    const { gorder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
     dash.resetParams();
     if (gorder === 'table') dash.setParams({ gorder });
+    if (fporder === 'table') dash.setParams({ fporder });
     dash.draw('ov-list');
   }
 });
 // Compact View: swap the two cards (2026-12-02, user request), so the table can sit right under the filters.
 document.addEventListener('click', (e) => {
+  if (e.target.closest('.ux .ux-fpswap')) { dash.setParams({ fporder: dash.params().fporder === 'table' ? 'chart' : 'table' }); return; }
   if (e.target.closest('.ux .ux-gswap')) dash.setParams({ gorder: dash.params().gorder === 'table' ? 'strips' : 'table' });
 });
 document.addEventListener('change', (e) => {
@@ -489,6 +499,11 @@ function idleFilters(p) {
   // These charts show every year; the year only matters once the Growth panel is open (it ends the change).
   if (page === 'forecast') off['f-year'] = 'Forecasts always start from the latest year of data, so the year doesn’t change them.';
   if (page === 'share' || (page === 'growth' && !gpick.inst)) off['f-year'] = 'This chart shows every year from 2012-13 on, so the year doesn’t change it.' + (page === 'growth' ? ' Click a line: the year then sets the end of each field’s change.' : '');
+  if (page === 'growth' && gView(p) === 'field') {
+    delete off['f-year']; // the year ends the change in the lists and the table
+    off['f-field'] = 'Pick the field in the list below.';
+    for (const id of ['f-citizen', 'f-gender']) off[id] = 'Fields and programs aren’t cross-tabulated with this filter, so it doesn’t change this view.';
+  }
   if (BREAKDOWN_PAGES.includes(page)) {
     for (const id of ['f-credential', 'f-studyyear', 'f-citizen', 'f-gender']) off[id] = 'The breakdowns aren’t cross-tabulated with this filter, so it doesn’t change them.';
     off['f-field'] = 'The breakdowns aren’t cross-tabulated with this filter. To see a field’s programs, open it in the Field of study tab.';
@@ -521,6 +536,9 @@ dash.onData(() => {
   const unit = gHeads(p) ? 'heads' : 'pct';
   document.querySelectorAll('.ux .ux-gunit input').forEach((r) => { r.checked = r.value === unit; });
   document.querySelectorAll('.ux [data-gunit]').forEach((n) => { n.hidden = n.dataset.gunit !== unit; });
+  const gv = gView(p);
+  document.querySelectorAll('.ux .ux-gviewtab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gview === gv)));
+  document.querySelectorAll('.ux [data-gpanel]').forEach((c) => { c.hidden = c.dataset.gpanel !== gv; });
   document.querySelectorAll('.ux .ux-sw[data-i]').forEach((s) => { s.style.background = dash.colors[Number(s.dataset.i)]; });
   document.querySelectorAll('.ux .ux-sw[data-muted]').forEach((s) => { s.style.background = MUTED; });
   document.querySelectorAll('.ux .ux-dimtab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dim === p.dim)));
@@ -547,6 +565,7 @@ dash.onData(() => {
   document.querySelectorAll('.ux .ux-no-fy').forEach((n) => { n.hidden = !(filtered || p.level === 'Graduate'); });
   document.querySelectorAll('.ux .ux-md').forEach((c) => { c.checked = p.md !== 'out'; });
   document.querySelectorAll('.ux .ux-glance').forEach((g) => g.classList.toggle('is-table-first', p.gorder === 'table'));
+  document.querySelectorAll('.ux .ux-fpmain').forEach((g) => g.classList.toggle('is-table-first', p.fporder === 'table'));
   document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
   document.querySelectorAll('.ux .ux-field-off').forEach((n) => { n.hidden = !filtered; });
@@ -1113,7 +1132,7 @@ dash.draw('gf-warn', (box) => {
 });
 // While the Growth panel is open, the menu moves to one row across the top so the charts get its column.
 function syncWide() {
-  const wide = !!gpick.inst && pageOf(P()) === 'growth';
+  const wide = !!gpick.inst && pageOf(P()) === 'growth' && gView(P()) === 'inst';
   document.querySelectorAll('.ux .ux-app').forEach((a) => a.classList.toggle('is-wide', wide));
 }
 function syncGpick() {
@@ -1407,6 +1426,305 @@ dash.draw('gf-list', (el) => {
   const list = fs ? order(fs.list) : [];
   const ups = list.filter((d) => d.up), downs = list.filter((d) => !d.up);
   el.replaceChildren(head(`Grew (${ups.length})`, 'is-up'), ...rows(ups), head(`Dropped (${downs.length})`, 'is-down'), ...rows(downs));
+});
+
+// ---- Growth page, second tab (gview=field, 2026-12-03, user request): Study fields by Institutions. ----
+// 1. a field of study (gfld), 2. one of its detailed programs or the whole field (gprog, '' = whole field),
+// 3. every university's line for it, % change since 2012-13 or heads (the gunit radio), and a table.
+// Fields and programs come from the files without the one-file filters (not cross-tabulated), at the study level picked.
+const FP_SRC = ['totals', 'cip', 'peer_groups'];
+const fpPick = { inst: null }; // the university highlighted by a click (not kept in the link)
+const fpReady = () => FP_SRC.every((id) => dash.data(id).status === 'ok');
+// Recomputed when the params or the data status change.
+function memoP(fn) {
+  let key = null, val = null;
+  return () => {
+    const k = JSON.stringify([P(), FP_SRC.map((id) => dash.data(id).status)]);
+    if (k !== key) { key = k; val = fn(); }
+    return val;
+  };
+}
+const fpYears = memoP(() => {
+  const p = P();
+  return [...new Set(dash.data('totals').data.filter((r) => r.level === p.level && r.field === ALL_F).map((r) => r.year))].sort(d3.ascending);
+});
+const fpEnd = (p) => gEnd(fpYears(), p);
+// One item per field or program: York's figures, the group's (members combined) and how many members have it.
+function fpItems(byKey, insts, p) {
+  const end = fpEnd(p);
+  const out = [];
+  for (const [key, m] of byKey) { // m: Map inst -> Map year -> heads
+    const at = (inst, yr) => m.get(inst)?.get(yr) ?? 0;
+    const yb = at(FOCUS, FIRST), ye = at(FOCUS, end);
+    const york = [...(m.get(FOCUS)?.values() ?? [])].some((n) => n > 0);
+    const peersEnd = d3.sum(insts.filter((i) => i !== FOCUS), (i) => at(i, end));
+    const offer = insts.filter((i) => at(i, end) > 0).length;
+    if (!york && !peersEnd && !d3.sum(insts, (i) => d3.sum([...(m.get(i)?.values() ?? [])]))) continue;
+    out.push({ key, yb, ye, york, rate: yb ? ye / yb - 1 : null, peersEnd, offer });
+  }
+  // York's biggest first; the ones York doesn't have after, biggest in the group first.
+  return out.sort((a, b) => d3.descending(a.york, b.york) || d3.descending(a.ye, b.ye) || d3.descending(a.peersEnd, b.peersEnd) || d3.ascending(a.key, b.key));
+}
+const fpInsts = (p) => [FOCUS, ...membersOf(p.group)];
+const fpFields = memoP(() => {
+  const p = P();
+  if (!fpReady()) return null;
+  const insts = new Set(fpInsts(p));
+  const by = new Map();
+  for (const r of dash.data('totals').data) {
+    if (r.level !== p.level || !isCip2(r.field) || !insts.has(r.institution)) continue;
+    if (!by.has(r.field)) by.set(r.field, new Map());
+    const m = by.get(r.field);
+    if (!m.has(r.institution)) m.set(r.institution, new Map());
+    m.get(r.institution).set(r.year, r.headcount);
+  }
+  return fpItems(by, [...insts], p);
+});
+// The field shown: the one picked here, else the Field of study filter's, else York's biggest.
+function fpField() {
+  const p = P(), list = fpFields() ?? [];
+  const has = (f) => f && list.some((d) => d.key === f);
+  return has(p.gfld) ? p.gfld : has(fieldOf(p)) ? fieldOf(p) : list[0]?.key ?? null;
+}
+const fpProgs = memoP(() => {
+  const p = P(), f = fpField();
+  if (!fpReady() || !f) return null;
+  const code = f.split(' ')[0] + '.';
+  const idx = cipIndex(dash.data('cip').data);
+  const insts = fpInsts(p);
+  const by = new Map();
+  for (const inst of insts)
+    for (const r of idx.get(inst + '|' + p.level) ?? []) {
+      if (!r.category.startsWith(code)) continue;
+      if (!by.has(r.category)) by.set(r.category, new Map());
+      const m = by.get(r.category);
+      if (!m.has(inst)) m.set(inst, new Map());
+      m.get(inst).set(r.year, (m.get(inst).get(r.year) ?? 0) + r.headcount);
+    }
+  return fpItems(by, insts, p);
+});
+const fpProg = () => {
+  const g = P().gprog;
+  return g && (fpProgs() ?? []).some((d) => d.key === g) ? g : '';
+};
+// Each university's line for the field or program shown: pts {year, n, v} (v indexed to 2012-13 = 100).
+const fpSeries = memoP(() => {
+  const p = P(), f = fpField();
+  if (!fpReady() || !f) return null;
+  const prog = fpProg();
+  const years = fpYears(), end = fpEnd(p);
+  const heads = new Map(); // inst -> Map year -> heads
+  const add = (inst, yr, n) => {
+    if (!heads.has(inst)) heads.set(inst, new Map());
+    heads.get(inst).set(yr, (heads.get(inst).get(yr) ?? 0) + n);
+  };
+  const insts = fpInsts(p);
+  if (prog) {
+    const idx = cipIndex(dash.data('cip').data);
+    for (const inst of insts) for (const r of idx.get(inst + '|' + p.level) ?? []) if (r.category === prog) add(inst, r.year, r.headcount);
+  } else {
+    const set = new Set(insts);
+    for (const r of dash.data('totals').data) if (r.level === p.level && r.field === f && set.has(r.institution)) add(r.institution, r.year, r.headcount);
+  }
+  const mk = (name, m) => {
+    const at = (yr) => m?.get(yr) ?? 0; // no row: no students that year
+    const base = at(FIRST), last = at(end);
+    return { name, base, last, rate: base ? last / base - 1 : null, any: years.some((yr) => at(yr) > 0),
+      pts: years.map((yr) => ({ year: yr, n: at(yr), v: base ? (at(yr) / base) * 100 : null })) };
+  };
+  const members = membersOf(p.group);
+  const comb = new Map();
+  for (const i of members) for (const [yr, n] of heads.get(i) ?? []) comb.set(yr, (comb.get(yr) ?? 0) + n);
+  return { years, end, prog, field: f,
+    york: mk(FOCUS, heads.get(FOCUS)),
+    comb: mk('Peers combined', comb),
+    peers: members.map((i) => mk(i, heads.get(i))).filter((s) => s.any) };
+});
+const fpName = (k) => k; // codes kept: "52.0201 Business administration…"
+function fpItem(d, selected, onPick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const up = d.york && (d.rate == null ? d.ye > 0 : d.rate >= 0);
+  b.className = 'ux-gli ' + (!d.york ? 'is-none' : up ? 'is-up' : 'is-down');
+  b.setAttribute('role', 'option');
+  b.setAttribute('aria-selected', String(selected));
+  const end = shortYear(fpEnd(P()));
+  b.title = d.york
+    ? `${d.label ?? d.key}\nYork: ${fmtN(d.yb)} in ${shortYear(FIRST)}, ${fmtN(d.ye)} in ${end}\nPeers combined: ${fmtN(d.peersEnd)} in ${end} · ${d.offer} of ${fpInsts(P()).length} universities have students`
+    : `${d.label ?? d.key}\nNot at York in these years · peers: ${fmtN(d.peersEnd)} in ${end}, ${d.offer} universities`;
+  const n = document.createElement('span');
+  n.className = 'ux-gli-n';
+  n.textContent = d.label ?? fpName(d.key);
+  const v = document.createElement('span');
+  v.className = 'ux-gli-v';
+  v.textContent = !d.york ? '—' : d.rate == null ? (d.ye ? 'new' : '—') : fmtD(d.rate);
+  b.append(n, v);
+  b.onclick = onPick;
+  return b;
+}
+function fpHead(text) {
+  const h = document.createElement('div');
+  h.className = 'ux-glist-h';
+  h.textContent = text;
+  return h;
+}
+function fpFill(el, list, sel, pick, top) {
+  const at = list.filter((d) => d.york), off = list.filter((d) => !d.york);
+  el.replaceChildren(...(top ? [top] : []),
+    fpHead(`At York (${at.length})`), ...at.map((d) => fpItem(d, d.key === sel, () => pick(d.key))),
+    ...(off.length ? [fpHead(`Not at York (${off.length})`), ...off.map((d) => fpItem(d, d.key === sel, () => pick(d.key)))] : []));
+  const it = el.querySelector('[aria-selected="true"]');
+  if (it) {
+    const r = it.getBoundingClientRect(), b = el.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) el.scrollTop += r.top - b.top - b.height / 3;
+  }
+}
+dash.draw('fp-fields', (el) => {
+  if (!gate(el, FP_SRC, true)) return;
+  fpFill(el, fpFields() ?? [], fpField(), (k) => { fpPick.inst = null; dash.setParams({ gfld: k, gprog: '' }); });
+});
+dash.draw('fp-progs', (el) => {
+  if (!gate(el, FP_SRC, true)) return;
+  const f = fpField();
+  if (!f) { el.replaceChildren(); return; }
+  const p = P();
+  const whole = (fpFields() ?? []).find((d) => d.key === f);
+  const all = fpItem({ ...(whole ?? { key: f, yb: 0, ye: 0, york: false, rate: null, peersEnd: 0, offer: 0 }), label: 'Whole field (all its programs)' }, !fpProg(), () => dash.setParams({ gfld: f, gprog: '' }));
+  all.classList.add('ux-fp-all');
+  fpFill(el, fpProgs() ?? [], fpProg(), (k) => dash.setParams({ gfld: f, gprog: p.gprog === k ? '' : k }), all);
+});
+dash.draw('fp-title', (el) => {
+  if (!fpReady()) { el.replaceChildren(); return; }
+  const s = fpSeries();
+  if (!s) { el.replaceChildren('No field of study to show.'); return; }
+  const b = document.createElement('b');
+  b.textContent = s.prog ? fpName(s.prog) : `${fieldName(s.field)} (whole field)`;
+  el.replaceChildren('3. ', b, ` · ${P().level.toLowerCase()} · ${shortYear(FIRST)} to ${shortYear(s.years[s.years.length - 1])}`);
+});
+dash.draw('fp-chart', (el) => {
+  if (!gate(el, FP_SRC, true)) return;
+  const p = P();
+  const s = fpSeries();
+  const W = Math.max(260, el.clientWidth), H = Math.round(Math.min(480, Math.max(280, W * 0.5)));
+  const { svg, tip } = svgIn(el, W, H);
+  if (!s) return;
+  const heads = gHeads(p);
+  const val = gVal(heads), fmtV = gFmt(heads);
+  const ok = (x) => x.any && (heads || x.base > 0);
+  const york = { ...s.york, color: dash.colors[0] }, comb = { ...s.comb, color: dash.colors[1] };
+  const peers = s.peers.filter(ok);
+  const mains = (heads ? [york] : [york, comb]).filter(ok);
+  const plotted = [...mains, ...peers];
+  if (!plotted.length) {
+    svg.append('text').attr('class', 'ux-tick').attr('x', 0).attr('y', 20)
+      .text(fit(svg, heads ? 'No students in this program at these universities.' : 'No university had students in 2012-13, so there’s no % change. Try # of heads.', W - 4));
+    return;
+  }
+  const years = s.years;
+  const picked = peers.find((x) => x.name === fpPick.inst) ?? null;
+  const all = plotted.flatMap((x) => x.pts.map(val));
+  const peerVals = peers.flatMap((x) => x.pts.map(val)).sort(d3.ascending);
+  // Clip only outliers on the % plot: a university growing from a handful of students.
+  const q90 = d3.quantile(peerVals, 0.9) ?? 100, top = peerVals[peerVals.length - 1] ?? 100;
+  const peerHi = top - 100 > 2.5 * Math.max(q90 - 100, 1) ? q90 : top;
+  const hi = heads ? d3.max(all) : Math.max(d3.max(mains, (x) => d3.max(x.pts, (d) => d.v)) ?? 100, peerHi, picked ? d3.max(picked.pts, (d) => d.v) : 0, 105);
+  const y = d3.scaleLinear([heads ? 0 : Math.min(100, d3.min(all)), Math.max(1, hi * 1.03)], [H - 26, 10]).nice();
+  const ticks = y.ticks(5);
+  const left = measure(svg, ticks.map(fmtV)) + 8;
+  const at = (x, yr) => x.pts.find((d) => d.year === yr);
+  const endOf = (x) => at(x, s.end) ?? x.pts[x.pts.length - 1];
+  const ends = mains.map((x) => ({ s: x, text: `${x === york ? 'York' : 'Peers'} ${fmtV(val(endOf(x)))}` }));
+  if (picked) ends.push({ s: { ...picked, color: 'var(--color-fg)' }, text: `${picked.name} ${fmtV(val(endOf(picked)))}` });
+  const right = measure(svg, ends.map((e) => e.text), 'ux-lbl') + 12;
+  const x = d3.scalePoint(years, [left + 6, W - right]);
+  yGrid(svg, y, ticks, fmtV, left, W - right + 4);
+  if (!heads) svg.append('line').attr('class', 'ux-rule').attr('x1', left).attr('x2', W - right + 4).attr('y1', y(100)).attr('y2', y(100)).attr('stroke-dasharray', '4 3');
+  yearAxis(svg, years, x, H, s.end);
+  const clip = 'clip-fp-' + Math.random().toString(36).slice(2, 8);
+  svg.append('clipPath').attr('id', clip).append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', H - 24);
+  const line = d3.line().defined((d) => val(d) != null).x((d) => x(d.year)).y((d) => y(val(d)));
+  const peerPaths = svg.append('g').attr('clip-path', `url(#${clip})`).selectAll('path').data(peers).join('path')
+    .attr('d', (d) => line(d.pts)).style('fill', 'none').attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+  const peerStyle = (near) => peerPaths
+    .style('stroke', (d) => (d === picked ? 'var(--color-fg)' : d === near ? 'var(--color-fg-muted)' : MUTED))
+    .attr('stroke-width', (d) => (d === picked ? 2.5 : d === near ? 2 : 1.25));
+  peerStyle(null);
+  if (picked) peerPaths.filter((d) => d === picked).raise();
+  svg.append('g').attr('clip-path', `url(#${clip})`).selectAll('path').data(mains.slice().reverse()).join('path')
+    .attr('d', (d) => line(d.pts)).style('fill', 'none').style('stroke', (d) => d.color)
+    .attr('stroke-width', (d) => (d === york ? 2.5 : 2)).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+  const sel = endOf(york);
+  if (ok(york) && sel) svg.append('circle').attr('r', 3.5).attr('cx', x(sel.year)).attr('cy', y(val(sel))).style('fill', york.color);
+  const labels = ends.map((e) => ({ ...e, y: Math.max(10, Math.min(H - 30, y(val(endOf(e.s))))) }));
+  spread(labels, 14, 8, H - 30);
+  svg.append('g').selectAll('text').data(labels).join('text').attr('class', 'ux-lbl ux-lbl-strong')
+    .attr('x', W - right + 8).attr('y', (d) => d.y).attr('dy', '0.32em').style('fill', (d) => d.s.color).text((d) => d.text);
+  const rule = svg.append('line').attr('class', 'ux-rule').attr('y1', 10).attr('y2', H - 26).attr('opacity', 0);
+  const dots = svg.append('g');
+  const nearest = (e, list) => {
+    const [mx, my] = d3.pointer(e, svg.node());
+    const yr = years[d3.leastIndex(years, (v) => Math.abs(x(v) - mx))];
+    let near = null, best = 14;
+    for (const q of list) {
+      const d = at(q, yr);
+      if (d && val(d) != null && Math.abs(y(val(d)) - my) < best) { near = q; best = Math.abs(y(val(d)) - my); }
+    }
+    return near;
+  };
+  svg.append('rect').attr('x', left).attr('width', W - left).attr('y', 0).attr('height', H).style('fill', 'transparent')
+    .on('click', (e) => {
+      const q = nearest(e, peers);
+      fpPick.inst = q && q.name !== fpPick.inst ? q.name : null;
+      ['fp-chart', 'fp-rank'].forEach((n) => dash.draw(n));
+    })
+    .on('mousemove', (e) => {
+      const [mx] = d3.pointer(e, svg.node());
+      const yr = years[d3.leastIndex(years, (v) => Math.abs(x(v) - mx))];
+      const near = nearest(e, peers);
+      e.currentTarget.style.cursor = near ? 'pointer' : '';
+      peerStyle(near);
+      rule.attr('x1', x(yr)).attr('x2', x(yr)).attr('opacity', 1);
+      const shown = mains.filter((q) => at(q, yr) && val(at(q, yr)) != null);
+      dots.selectAll('circle').data(shown).join('circle').attr('r', 3.5).attr('cx', x(yr)).attr('cy', (q) => y(val(at(q, yr)))).style('fill', (q) => q.color);
+      const lines = shown.map((q) => ({ color: q.color, name: q.name, value: fmtV(val(at(q, yr))) }));
+      if (heads) lines.push({ color: comb.color, name: comb.name, value: fmtN(at(comb, yr)?.n ?? 0) });
+      for (const q of [picked, near]) if (q && !lines.some((l) => l.name === q.name)) lines.push({ color: 'var(--color-fg-muted)', name: q.name, value: fmtV(val(at(q, yr))) });
+      showTip(el, tip, e, shortYear(yr) + (heads ? ' · heads' : ' · change since 2012-13'), lines);
+    })
+    .on('mouseleave', () => {
+      tip.hidden = true;
+      rule.attr('opacity', 0);
+      dots.selectAll('circle').remove();
+      peerStyle(null);
+    });
+});
+// The table: York, peers combined, then each university by % change (new ones, then those with none now, last).
+dash.draw('fp-rank', (el) => {
+  if (!gate(el, FP_SRC, true)) return;
+  const s = fpSeries();
+  document.querySelectorAll('.ux [data-fp-col="end"]').forEach((th) => { th.textContent = s ? shortYear(s.end) : 'Selected year'; });
+  if (!s) { el.replaceChildren(); return; }
+  const rank = (q) => (q.rate != null ? q.rate : q.last ? Infinity : -Infinity);
+  const rows = [s.york, s.comb, ...s.peers.slice().sort((a, b) => rank(b) - rank(a) || d3.descending(a.last, b.last))];
+  el.replaceChildren(...rows.map((q) => {
+    const tr = document.createElement('tr');
+    if (q === s.york) tr.className = 'is-york';
+    else if (q === s.comb) tr.className = 'is-comb';
+    else {
+      tr.className = 'is-peer' + (q.name === fpPick.inst ? ' is-picked' : '');
+      tr.onclick = () => { fpPick.inst = fpPick.inst === q.name ? null : q.name; ['fp-chart', 'fp-rank'].forEach((n) => dash.draw(n)); };
+    }
+    const chg = q.last - q.base;
+    const cells = [q.name, fmtN(q.base), fmtN(q.last), (chg > 0 ? '+' : '') + fmtN(chg), q.rate != null ? fmtD(q.rate) : q.last ? 'new' : '—'];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      if (i) td.className = 'ux-num';
+      if (i === 4 && q.rate != null) td.classList.add(q.rate >= 0 ? 'is-up' : 'is-down');
+      td.textContent = c;
+      tr.append(td);
+    });
+    return tr;
+  }));
 });
 
 // York's share of all Ontario students over time.
