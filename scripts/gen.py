@@ -259,11 +259,9 @@ html = f"""<meta name="dash-one-writer">
     <p class="ux-nav-h">York overall</p>
     <button class="ux-navlink" type="button" data-page="overview">Overview</button>
     <button class="ux-navlink" type="button" data-page="growth">Growth since 2012-13</button>
-    <p class="ux-nav-h">Against the group</p>
     <button class="ux-navlink" type="button" data-page="ranking">Ranking</button>
     <button class="ux-navlink" type="button" data-page="institutions">Institutions</button>
-{adv_nav}    <p class="ux-nav-h">Looking ahead</p>
-    <button class="ux-navlink" type="button" data-page="forecast">Forecast</button>
+{adv_nav}    <button class="ux-navlink" type="button" data-page="forecast">Forecast</button>
     <p class="ux-nav-h ux-nav-breakdowns">Breakdowns</p>
     <button class="ux-navlink ux-nav-breakdowns" type="button" data-page="mix">York’s mix</button>
     <button class="ux-navlink ux-nav-breakdowns" type="button" data-page="gains">Gains and losses</button>
@@ -487,6 +485,14 @@ def strip_pages(h, keep):
 
 
 basic_html = strip_pages(html.replace(adv_nav, "").replace(adv_sections, ""), BASIC_PAGES)
+# Basic only (2026-12-05, user request): field and program lists drop the change figure after each name;
+# the name itself is green when it grew, red when it dropped. The advanced site keeps the figures.
+BASIC_CSS = """.ux-gli-v { display: none; }
+.ux-gli.is-up .ux-gli-n { color: var(--color-ok); }
+.ux-gli.is-down .ux-gli-n { color: var(--color-bad); }
+.ux-gli.is-none.is-pup .ux-gli-n { color: var(--color-ok); }
+.ux-gli.is-none.is-pdown .ux-gli-n { color: var(--color-bad); }"""
+basic_html = basic_html.replace("\n</style>", "\n" + BASIC_CSS + "\n</style>", 1)
 with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as f:
     json.dump({"text": basic_html}, f, ensure_ascii=False)
 writes.append(w("set", "files", "index.html", file_path=os.path.abspath(os.path.join(OUT, "index.json"))))

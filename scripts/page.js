@@ -1458,9 +1458,10 @@ function fpItems(byKey, insts, p) {
     const yb = at(FOCUS, FIRST), ye = at(FOCUS, end);
     const york = [...(m.get(FOCUS)?.values() ?? [])].some((n) => n > 0);
     const peersEnd = d3.sum(insts.filter((i) => i !== FOCUS), (i) => at(i, end));
+    const peersBase = d3.sum(insts.filter((i) => i !== FOCUS), (i) => at(i, FIRST));
     const offer = insts.filter((i) => at(i, end) > 0).length;
     if (!york && !peersEnd && !d3.sum(insts, (i) => d3.sum([...(m.get(i)?.values() ?? [])]))) continue;
-    out.push({ key, yb, ye, york, rate: yb ? ye / yb - 1 : null, peersEnd, offer });
+    out.push({ key, yb, ye, york, rate: yb ? ye / yb - 1 : null, peersBase, peersEnd, offer });
   }
   // York's biggest first; the ones York doesn't have after, biggest in the group first.
   return out.sort((a, b) => d3.descending(a.york, b.york) || d3.descending(a.ye, b.ye) || d3.descending(a.peersEnd, b.peersEnd) || d3.ascending(a.key, b.key));
@@ -1545,13 +1546,15 @@ function fpItem(d, selected, onPick) {
   const b = document.createElement('button');
   b.type = 'button';
   const up = d.york && (d.rate == null ? d.ye > 0 : d.rate >= 0);
-  b.className = 'ux-gli ' + (!d.york ? 'is-none' : up ? 'is-up' : 'is-down');
+  // Not at York: tone by the peers' combined change since the first year (the basic site colours the name).
+  const pTone = d.peersEnd === (d.peersBase ?? 0) ? '' : d.peersEnd > (d.peersBase ?? 0) ? ' is-pup' : ' is-pdown';
+  b.className = 'ux-gli ' + (!d.york ? 'is-none' + pTone : up ? 'is-up' : 'is-down');
   b.setAttribute('role', 'option');
   b.setAttribute('aria-selected', String(selected));
   const end = shortYear(fpEnd(P()));
   b.title = d.york
     ? `${d.label ?? d.key}\nYork: ${fmtN(d.yb)} in ${shortYear(FIRST)}, ${fmtN(d.ye)} in ${end}\nPeers combined: ${fmtN(d.peersEnd)} in ${end} · ${d.offer} of ${fpInsts(P()).length} universities have students`
-    : `${d.label ?? d.key}\nNot at York in these years · peers: ${fmtN(d.peersEnd)} in ${end}, ${d.offer} universities`;
+    : `${d.label ?? d.key}\nNot at York in these years · peers: ${fmtN(d.peersBase ?? 0)} in ${shortYear(FIRST)}, ${fmtN(d.peersEnd)} in ${end}, ${d.offer} universities`;
   const n = document.createElement('span');
   n.className = 'ux-gli-n';
   n.textContent = d.label ?? fpName(d.key);
