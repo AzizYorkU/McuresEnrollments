@@ -287,12 +287,19 @@
 
 /* Compact View: Where York stands (dot strips) + all measures by university. */
 .ux-glance { display: grid; gap: var(--cds-gap-md); }
-/* Card order (gorder: strips | table): the lower card's heading has a "Move up" button. */
-.ux-glance.is-table-first #glance-table-card { order: -1; }
+/* Card order (gorder: the three cards top to bottom, set as each card's order): Move up / Move down buttons. */
 .ux-ghead { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
 .ux-ghead h2 { margin: 0; }
-.ux-gswap { flex: none; font-size: var(--cds-font-size-caption); }
-.ux-glance:not(.is-table-first) #glance-card .ux-gswap, .ux-glance.is-table-first #glance-table-card .ux-gswap { display: none; }
+.ux-gswap, .ux-gmove { flex: none; font-size: var(--cds-font-size-caption); }
+.ux-gmoves { display: flex; flex: none; gap: 0.4rem; }
+.ux-gmove[hidden] { display: none; }
+.ux-trends { position: relative; min-height: 210px; }
+.ux-trend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
+.ux-trend-back { margin-right: 1rem; }
+.ux-trend-hc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.6rem; }
+.ux-trend-l { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ux-trend-chip, .ux-trend-clear { font-size: var(--cds-font-size-caption); }
+.ux-trend-chip[aria-pressed="true"] { border-color: var(--chip); box-shadow: inset 0 -3px 0 var(--chip); font-weight: 600; }
 .ux-glance-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; }
 .ux-stu-l { color: var(--color-fg-muted); }
 .ux-strips { position: relative; min-height: 280px; }

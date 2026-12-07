@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -301,16 +301,16 @@ html = f"""<meta name="dash-one-writer">
       </div>
       <div class="ux-ovcompact" data-ovpanel="compact">
       <div class="ux-glance" id="figures">
-        <div class="ux-card" id="glance-card">
-          <div class="ux-ghead"><h2>Where York stands</h2><button class="ux-btn ux-gswap" type="button" title="Swap the two cards">⇅ Move up</button></div>
+        <div class="ux-card" id="glance-card" data-gcard="strips">
+          <div class="ux-ghead"><h2>Where York stands</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
           <div class="ux-glance-ctl">
             <label class="ux-gtoggle ux-md-field" title="MD students and medical residents, which this data counts as undergraduates"><input type="checkbox" class="ux-md"> Include medical students in graduate share</label>
           </div>
           <p class="ux-note">Each dot is a university in the comparison; York is orange and the black tick is the median (York included). York’s rank is on the right, red when it’s in the bottom half. Hover a dot for its university. Selected year and study level.</p>
           <div class="ux-strips dash-skeleton" data-draw="ov-strips" data-source="totals group_totals peer_groups"></div>
         </div>
-        <div class="ux-card" id="glance-table-card">
-          <div class="ux-ghead"><h2>All measures by university</h2><button class="ux-btn ux-gswap" type="button" title="Swap the two cards">⇅ Move up</button></div>
+        <div class="ux-card" id="glance-table-card" data-gcard="table">
+          <div class="ux-ghead"><h2>All measures by university</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
           <p class="ux-note">Each figure with its rank in the comparison (#). Click a heading to sort. Peers (combined): the group’s members added together, not ranked. Growth is since 2012-13; domestic is all students less international. Graduate share, growth and international share are only available for all students, so they show — with a filter.</p>
           <div class="ux-scroll ux-scroll-tall">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
@@ -325,6 +325,11 @@ html = f"""<meta name="dash-one-writer">
               <tbody data-draw="glance-rows"></tbody>
             </table>
           </div>
+        </div>
+        <div class="ux-card" id="glance-trend-card" data-gcard="trend">
+          <div class="ux-ghead"><h2>Five measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
+          <p class="ux-note">One line chart per measure, 2012-13 to 2024-25. York is orange, the black dashed line is the median of the comparison (York included) and each grey line is another university in it. The dotted line marks the selected year. Hover a chart for each year’s figures and York’s rank; click one to see it on its own. % change shows each university’s change from its own 2012-13 figure (for a share, the change in the share itself, not in points); the two growth charts are already a change since 2012-13, so they look the same either way. Selected study level; graduate share follows the medical students box in Where York stands.</p>
+          <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
       </div>{ov_details}

@@ -451,15 +451,34 @@ document.addEventListener('click', (e) => {
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
     const { gorder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
     dash.resetParams();
-    if (gorder === 'table') dash.setParams({ gorder });
+    if (gorder) dash.setParams({ gorder });
     if (fporder === 'table') dash.setParams({ fporder });
     dash.draw('ov-list');
   }
 });
-// Compact View: swap the two cards (2026-12-02, user request), so the table can sit right under the filters.
+// Compact View: the cards can be moved up and down (2026-12-02, user request; a third card 2026-12-07), so any of
+// them can sit right under the filters. gorder lists the cards top to bottom.
+const G_CARDS = ['strips', 'table', 'trend'];
+function gOrder(p) {
+  if (p.gorder === 'table') return ['table', 'strips', 'trend']; // the old two-card setting
+  const o = String(p.gorder ?? '').split(',').filter((c) => G_CARDS.includes(c));
+  return o.length === G_CARDS.length && new Set(o).size === o.length ? o : [...G_CARDS];
+}
 document.addEventListener('click', (e) => {
   if (e.target.closest('.ux .ux-fpswap')) { dash.setParams({ fporder: dash.params().fporder === 'table' ? 'chart' : 'table' }); return; }
-  if (e.target.closest('.ux .ux-gswap')) dash.setParams({ gorder: dash.params().gorder === 'table' ? 'strips' : 'table' });
+  const mv = e.target.closest('.ux .ux-gmove');
+  if (mv) {
+    const o = gOrder(dash.params());
+    const i = o.indexOf(mv.closest('[data-gcard]').dataset.gcard);
+    if (i < 0) return;
+    if (mv.dataset.dir === 'top') o.unshift(...o.splice(i, 1));
+    else {
+      const j = i + Number(mv.dataset.dir);
+      if (j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    dash.setParams({ gorder: o.join(',') });
+  }
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('.ux .ux-ovcol')) dash.setParams({ ovcol: e.target.value });
@@ -564,7 +583,12 @@ dash.onData(() => {
   document.querySelectorAll('.ux .ux-no-grad').forEach((n) => { n.hidden = p.level === 'All levels'; });
   document.querySelectorAll('.ux .ux-no-fy').forEach((n) => { n.hidden = !(filtered || p.level === 'Graduate'); });
   document.querySelectorAll('.ux .ux-md').forEach((c) => { c.checked = p.md !== 'out'; });
-  document.querySelectorAll('.ux .ux-glance').forEach((g) => g.classList.toggle('is-table-first', p.gorder === 'table'));
+  const go = gOrder(p);
+  document.querySelectorAll('.ux [data-gcard]').forEach((c) => {
+    const k = go.indexOf(c.dataset.gcard);
+    c.style.order = k;
+    c.querySelectorAll('.ux-gmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === go.length - 1 : k === 0; });
+  });
   document.querySelectorAll('.ux .ux-fpmain').forEach((g) => g.classList.toggle('is-table-first', p.fporder === 'table'));
   document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
@@ -2826,6 +2850,237 @@ dash.draw('ov-strips', (el) => {
           { name: 'Rank', value: `${d['rank_' + m.key]} of ${d['n_' + m.key]}` }]);
       })
       .on('pointerleave', () => { ring.attr('visibility', 'hidden'); tip.hidden = true; });
+  });
+});
+// Compact View: "Five measures over time" (2026-12-07, user request). A small line chart per measure, every year:
+// York orange, the comparison's median (York included) dashed black, each other university a thin grey line.
+// Headcount is on a log scale, as in the dot strips, so the smaller universities don't sit flat on the floor.
+// Clicking a chart shows that measure on its own, full width, until Back to all five (2026-12-07, user request).
+// It's a passing view, so it's kept here rather than in the params (a reload shows all five).
+let trendPick = null;
+// In the chart on its own, universities can be picked (click a line or its button) to colour and label them; the
+// pick is kept while switching charts, and the small charts colour them too (2026-12-07, user request).
+const trendSel = new Set();
+// The line charts show their figures, or each one's % change since 2012-13 (hcmode, 2026-12-07, user request: first
+// for headcount, then all five). The growth charts are a change since 2012-13 already, so they're the same either way.
+const hcMode = (p) => (p.hcmode === 'pct' ? 'pct' : 'heads');
+function hcRadios(p) {
+  const box = document.createElement('div');
+  box.className = 'ux-trend-hc';
+  box.setAttribute('role', 'radiogroup');
+  box.setAttribute('aria-label', 'Line charts show');
+  const l = document.createElement('span');
+  l.className = 'ux-trend-l';
+  l.textContent = 'Line charts:';
+  box.append(l, ...[['heads', 'Heads'], ['pct', '% change']].map(([v, n]) => {
+    const lab = document.createElement('label');
+    lab.className = 'ux-gtoggle';
+    const r = document.createElement('input');
+    r.type = 'radio';
+    r.name = 'hcmode';
+    r.value = v;
+    r.checked = hcMode(p) === v;
+    r.addEventListener('change', () => dash.setParams({ hcmode: v }));
+    lab.append(r, ' ' + n);
+    return lab;
+  }));
+  return box;
+}
+dash.draw('ov-trends', (el) => {
+  if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
+  const p = P();
+  const picked = GLANCE.find((m) => m.key === trendPick);
+  const shown = picked ? [picked] : GLANCE;
+  const pool = new Set([FOCUS, ...membersOf(p.group)]);
+  const raw = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level && pool.has(r.institution));
+  const rows = raw.map((r) => ({ ...r }));
+  // Each university's change since its own 2012-13 figure, as field pct_<f>.
+  const addPct = (f) => {
+    const base = new Map(rows.filter((r) => r.year === FIRST && r[f] > 0).map((r) => [r.institution, r[f]]));
+    rows.forEach((r) => { r['pct_' + f] = base.has(r.institution) && r[f] != null ? r[f] / base.get(r.institution) - 1 : null; });
+  };
+  const years = [...new Set(rows.map((r) => r.year))].sort(d3.ascending);
+  const W = Math.max(320, el.clientWidth);
+  const cols = picked ? 1 : Math.max(1, Math.min(GLANCE.length, Math.floor(W / 300)));
+  const pw = W / cols, ph = picked ? 400 : 210, gap = 22;
+  const H = Math.ceil(shown.length / cols) * ph;
+  const { svg, tip } = svgIn(el, W, H);
+  svg.attr('role', 'img').attr('aria-label', `York and the comparison on ${picked ? picked.name(p) : 'five measures'}, ${shortYear(years[0] ?? FIRST)} to ${shortYear(years.at(-1) ?? FIRST)}`
+    + (picked ? '.' : ': ' + GLANCE.map((m) => m.name(p)).join(', ') + '. Click a chart to see it on its own.'));
+  if (picked) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'ux-btn ux-trend-back';
+    back.textContent = '← Back to all five';
+    back.addEventListener('click', () => { trendPick = null; dash.draw('ov-trends'); });
+    const bar = document.createElement('div');
+    bar.className = 'ux-trend-bar';
+    const lab = document.createElement('span');
+    lab.className = 'ux-trend-l';
+    lab.textContent = 'Pick universities (or click a line):';
+    const colorsB = ovColors(el, [...pool]);
+    const chips = [...pool].filter((n) => n !== FOCUS).sort(d3.ascending).map((n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ux-btn ux-trend-chip';
+      b.setAttribute('aria-pressed', String(trendSel.has(n)));
+      if (trendSel.has(n)) b.style.setProperty('--chip', colorsB.get(n));
+      b.textContent = n;
+      b.addEventListener('click', () => { trendSel.has(n) ? trendSel.delete(n) : trendSel.add(n); dash.draw('ov-trends'); });
+      return b;
+    });
+    const sel = [...trendSel].filter((n) => pool.has(n));
+    if (sel.length) {
+      const clr = document.createElement('button');
+      clr.type = 'button';
+      clr.className = 'ux-btn ux-trend-clear';
+      clr.textContent = 'Clear';
+      clr.addEventListener('click', () => { trendSel.clear(); dash.draw('ov-trends'); });
+      chips.push(clr);
+    }
+    bar.append(back, lab, ...chips);
+    el.prepend(bar);
+    bar.after(hcRadios(p));
+  } else el.prepend(hcRadios(p));
+  const colors = ovColors(el, [...pool]);
+  const orange = dash.colors[0];
+  const innerL = 52, innerT = 34, innerB = 30;
+  shown.forEach((m0, k) => {
+    const asPct = hcMode(p) === 'pct' && !m0.signed; // growth (signed) is a change since 2012-13 already
+    if (asPct) addPct(m0.f(p));
+    const m = asPct ? { ...m0, log: false, signed: true, name: () => `${m0.name(p)}, % change${picked ? ' since 2012-13' : ''}` } : m0;
+    const f = asPct ? 'pct_' + m0.f(p) : m.f(p), fmt = asPct ? fmtD : glanceFmt(f);
+    const g = svg.append('g').attr('transform', `translate(${(k % cols) * pw},${Math.floor(k / cols) * ph})`);
+    const x1 = pw - gap - (picked ? 120 : 0); // room for the line labels on the right
+    // Hover anywhere on a small chart for a hand cursor; clicking it opens it on its own.
+    if (!picked) {
+      g.style('cursor', 'pointer').on('click', () => { trendPick = m.key; tip.hidden = true; dash.draw('ov-trends'); });
+      g.append('rect').attr('width', pw - 4).attr('height', ph - 4).attr('fill', 'transparent');
+    }
+    // Each year's figures, its median and York's rank.
+    const byYear = years.map((y) => {
+      const pts = rows.filter((r) => r.year === y && r[f] != null && !(m.log && r[f] <= 0));
+      const york = pts.find((r) => r.institution === FOCUS)?.[f] ?? null;
+      return { year: y, pts, york, med: pts.length ? d3.median(pts, (r) => r[f]) : null,
+        rank: york == null ? null : 1 + pts.filter((r) => r[f] > york).length, n: pts.length };
+    }).filter((d) => d.pts.length);
+    g.append('text').attr('x', innerL).attr('y', 14).attr('font-size', 13).attr('font-weight', 600).attr('fill', 'var(--color-fg)')
+      .text(fit(svg, m.name(p), x1 - innerL - 70, 'ux-tick'));
+    if (m.log) g.append('text').attr('x', innerL).attr('y', 28).attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('log scale');
+    if (byYear.length < 2) {
+      g.append('text').attr('x', (innerL + x1) / 2).attr('y', ph / 2).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'var(--color-fg-muted)')
+        .text(fieldOf(p) !== ALL_F ? 'Not available with this filter' : 'Not available for this selection');
+      return;
+    }
+    const last = byYear.at(-1);
+    if (last.york != null) {
+      g.append('text').attr('x', picked ? pw - gap : x1).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 600).attr('fill', orange)
+        .text('York ' + fmt(last.york));
+    }
+    const ys = byYear.map((d) => d.year);
+    const x = d3.scalePoint(ys, picked ? [innerL + 30, x1 - 30] : [innerL, x1]); // room for centred full-year labels
+    const vals = byYear.flatMap((d) => d.pts.map((r) => r[f]));
+    let [lo, hi] = d3.extent(vals);
+    if (m.signed) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+    const y = m.log ? d3.scaleLog([Math.max(1, lo), Math.max(2, hi)], [ph - innerB, innerT]).nice()
+      : d3.scaleLinear([lo, hi === lo ? lo + 1 : hi], [ph - innerB, innerT]).nice(4);
+    const tf = m.log ? (v) => compact.format(v) : (v) => fmt(v);
+    const ax = g.append('g').attr('class', 'ux-tick');
+    const ticks = m.log ? y.ticks(4).filter((t) => [1, 2, 5].includes(+String(t)[0]) && String(t).replace(/^\d/, '').match(/^0*$/)) : y.ticks(4);
+    ticks.forEach((t) => {
+      ax.append('line').attr('x1', innerL).attr('x2', x1).attr('y1', y(t)).attr('y2', y(t))
+        .attr('stroke', 'var(--color-border-line)').attr('stroke-width', m.signed && t === 0 ? 1.5 : 1);
+      ax.append('text').attr('x', innerL - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(tf(t));
+    });
+    const step = picked ? 1 : Math.ceil(ys.length / Math.max(2, Math.floor((x1 - innerL) / 46)));
+    ys.forEach((yr, i) => {
+      if (i !== ys.length - 1 && (i % step || ys.length - 1 - i < step)) return; // the last year always, so skip one too close to it
+      ax.append('text').attr('x', x(yr)).attr('y', ph - innerB + 16).attr('text-anchor', picked ? 'middle' : i === 0 ? 'start' : i === ys.length - 1 ? 'end' : 'middle').text(picked ? shortYear(yr) : "'" + yr.slice(2, 4));
+    });
+    // The selected year.
+    if (ys.includes(p.year)) {
+      g.append('line').attr('x1', x(p.year)).attr('x2', x(p.year)).attr('y1', innerT - 4).attr('y2', ph - innerB)
+        .attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '1 3');
+    }
+    const line = (get) => d3.line().defined((d) => get(d) != null).x((d) => x(d.year)).y((d) => y(get(d)));
+    const others = [...pool].filter((n) => n !== FOCUS).sort(d3.ascending);
+    const valOf = (n, d) => d.pts.find((r) => r.institution === n)?.[f] ?? null;
+    const sel = others.filter((n) => trendSel.has(n));
+    // The hover area sits under the lines, so in the chart on its own a line can be hovered and clicked.
+    const area = g.append('rect').attr('x', innerL - 6).attr('y', innerT - 6).attr('width', x1 - innerL + 12).attr('height', ph - innerB - innerT + 6).attr('fill', 'transparent');
+    const lines = g.append('g').style('pointer-events', 'none');
+    const paths = new Map();
+    others.filter((n) => !trendSel.has(n)).forEach((n) => {
+      paths.set(n, lines.append('path').attr('d', line((d) => valOf(n, d))(byYear)).attr('fill', 'none').attr('stroke', MUTED).attr('stroke-opacity', 0.55).attr('stroke-width', 1.2));
+    });
+    lines.append('path').attr('d', line((d) => d.med)(byYear)).attr('fill', 'none').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1.8).attr('stroke-dasharray', '5 3');
+    sel.forEach((n) => {
+      paths.set(n, lines.append('path').attr('d', line((d) => valOf(n, d))(byYear)).attr('fill', 'none').attr('stroke', colors.get(n)).attr('stroke-width', picked ? 2.4 : 1.8));
+    });
+    lines.append('path').attr('d', line((d) => d.york)(byYear)).attr('fill', 'none').attr('stroke', orange).attr('stroke-width', 2.8);
+    // Names at the right end of York's, the median's and the picked lines, pushed apart so they don't overlap.
+    if (picked) {
+      const lastOf = (get) => [...byYear].reverse().find((d) => get(d) != null);
+      const labs = [[FOCUS, (d) => d.york, orange, 600], ['Median', (d) => d.med, 'var(--color-fg)', 500],
+        ...sel.map((n) => [n, (d) => valOf(n, d), colors.get(n), 600])]
+        .map(([name, get, color, w]) => { const d = lastOf(get); return d && { name, color, w, x: x(d.year), y0: y(get(d)) }; }).filter(Boolean)
+        .sort((a, b) => a.y0 - b.y0);
+      labs.forEach((l, i) => { l.y = Math.max(l.y0, i ? labs[i - 1].y + 14 : -Infinity); });
+      const over = labs.length ? labs.at(-1).y - (ph - innerB) : 0;
+      if (over > 0) labs.forEach((l) => { l.y -= over; });
+      labs.forEach((l) => {
+        g.append('text').attr('x', x1 + 8).attr('y', l.y).attr('dy', '0.35em').attr('font-size', 12).attr('font-weight', l.w).attr('fill', l.color)
+          .text(fit(svg, l.name, pw - gap - x1 - 10));
+      });
+    }
+    const guide = g.append('line').attr('y1', innerT - 4).attr('y2', ph - innerB).attr('stroke', 'var(--color-fg)').attr('stroke-opacity', 0.35).attr('visibility', 'hidden').style('pointer-events', 'none');
+    const dot = g.append('circle').attr('r', 4.5).attr('fill', orange).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5).attr('visibility', 'hidden').style('pointer-events', 'none');
+    const hdot = g.append('circle').attr('r', 4.5).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5).attr('visibility', 'hidden').style('pointer-events', 'none');
+    let hov = null;
+    const unhover = () => {
+      if (hov && !trendSel.has(hov)) paths.get(hov)?.attr('stroke', MUTED).attr('stroke-opacity', 0.55).attr('stroke-width', 1.2);
+      hov = null;
+      hdot.attr('visibility', 'hidden');
+    };
+    const move = (e, inst) => {
+      const [mx] = d3.pointer(e, g.node());
+      const d = d3.least(byYear, (q) => Math.abs(x(q.year) - mx));
+      if (!d) return;
+      if (inst !== hov) {
+        unhover();
+        hov = inst;
+        if (inst && !trendSel.has(inst)) paths.get(inst)?.attr('stroke', 'var(--color-fg)').attr('stroke-opacity', 0.85).attr('stroke-width', 2).raise();
+      }
+      guide.attr('x1', x(d.year)).attr('x2', x(d.year)).attr('visibility', 'visible');
+      if (d.york != null) dot.attr('cx', x(d.year)).attr('cy', y(d.york)).attr('visibility', 'visible');
+      else dot.attr('visibility', 'hidden');
+      const iv = inst ? valOf(inst, d) : null;
+      if (iv != null) hdot.attr('cx', x(d.year)).attr('cy', y(iv)).attr('fill', trendSel.has(inst) ? colors.get(inst) : 'var(--color-fg)').attr('visibility', 'visible');
+      else hdot.attr('visibility', 'hidden');
+      const rankOf = (v) => 1 + d.pts.filter((r) => r[f] > v).length;
+      const top = d3.greatest(d.pts, (r) => r[f]);
+      showTip(el, tip, e, `${m.name(p)} · ${shortYear(d.year)}`, [
+        ...(inst ? [{ name: inst + (iv == null ? '' : ` (#${rankOf(iv)} of ${d.n})`), value: iv == null ? '—' : fmt(iv), color: trendSel.has(inst) ? colors.get(inst) : 'var(--color-fg)' },
+          { name: trendSel.has(inst) ? 'Click to unpick' : 'Click to pick', value: '' }] : []),
+        { name: 'York', value: d.york == null ? '—' : fmt(d.york), color: orange },
+        { name: 'Median', value: fmt(d.med), color: 'var(--color-fg)' },
+        ...(d.rank == null ? [] : [{ name: 'York’s rank', value: `${d.rank} of ${d.n}` }]),
+        ...(picked ? sel.filter((n) => n !== inst).map((n) => ({ name: n, value: valOf(n, d) == null ? '—' : fmt(valOf(n, d)), color: colors.get(n) }))
+          : top ? [{ name: 'Highest', value: `${top.institution} ${fmt(top[f])}`, color: MUTED }] : []),
+      ]);
+    };
+    const leave = () => { unhover(); guide.attr('visibility', 'hidden'); dot.attr('visibility', 'hidden'); tip.hidden = true; };
+    area.on('pointermove', (e) => move(e, null)).on('pointerleave', leave);
+    // Wide invisible strokes over each university's line catch hovers and clicks.
+    if (picked) {
+      const hits = g.insert('g', () => guide.node());
+      others.forEach((n) => {
+        hits.append('path').attr('d', line((d) => valOf(n, d))(byYear)).attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 10)
+          .style('pointer-events', 'stroke').style('cursor', 'pointer')
+          .on('pointermove', (e) => move(e, n)).on('pointerleave', leave)
+          .on('click', () => { trendSel.has(n) ? trendSel.delete(n) : trendSel.add(n); tip.hidden = true; dash.draw('ov-trends'); });
+      });
+    }
   });
 });
 dash.draw('glance-rows', (tb) => {
