@@ -449,9 +449,10 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.ux .ux-reset')) {
     if (gpick.inst) closeFields();
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
-    const { gorder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
+    const { gorder, forder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
     dash.resetParams();
     if (gorder) dash.setParams({ gorder });
+    if (forder) dash.setParams({ forder });
     if (fporder === 'table') dash.setParams({ fporder });
     dash.draw('ov-list');
   }
@@ -479,7 +480,22 @@ document.addEventListener('click', (e) => {
     }
     dash.setParams({ gorder: o.join(',') });
   }
+  // Forecast page: its chart and table cards move up and down the same way (2026-12-07, user request); forder.
+  const fm = e.target.closest('.ux .ux-fmove');
+  if (fm) {
+    const o = fOrder(dash.params());
+    const i = o.indexOf(fm.closest('[data-fcard]').dataset.fcard);
+    const j = i + Number(fm.dataset.dir);
+    if (i < 0 || j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]];
+    dash.setParams({ forder: o.join(',') });
+  }
 });
+const F_CARDS = ['chart', 'table'];
+function fOrder(p) {
+  const o = String(p.forder ?? '').split(',').filter((c) => F_CARDS.includes(c));
+  return o.length === F_CARDS.length && new Set(o).size === o.length ? o : [...F_CARDS];
+}
 document.addEventListener('change', (e) => {
   if (e.target.matches('.ux .ux-ovcol')) dash.setParams({ ovcol: e.target.value });
   if (e.target.matches('.ux .ux-md')) dash.setParams({ md: e.target.checked ? 'in' : 'out' });
@@ -589,6 +605,12 @@ dash.onData(() => {
     c.style.order = k;
     c.querySelectorAll('.ux-gmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === go.length - 1 : k === 0; });
   });
+  const fo = fOrder(p);
+  document.querySelectorAll('.ux [data-fcard]').forEach((c) => {
+    const k = fo.indexOf(c.dataset.fcard);
+    c.style.order = k;
+    c.querySelectorAll('.ux-fmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === fo.length - 1 : k === 0; });
+  });
   document.querySelectorAll('.ux .ux-fpmain').forEach((g) => g.classList.toggle('is-table-first', p.fporder === 'table'));
   document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
@@ -667,8 +689,7 @@ dash.draw('field-select', (sel) => {
     return og;
   };
   const head = FIELD_PLAIN ? `Fields with York students (${at.length})` : p.year === FIRST ? `Fields with York students (${at.length})` : `Fields with York students (${at.length}): growth since 2012-13, York vs ${p.group}`;
-  // Fields without York students aren't listed, unless one is already picked.
-  const picked = not.filter((f) => f === fieldOf(p));
+  // Fields without York students (2026-12-07, user request): listed in their own section at the bottom, so the list is complete.
   // Overview (2026-12-02, user request): fields split by York's growth since 2012-13 against the median of the
   // other universities in the comparison group (same field, level and year). Ties count as above.
   let groups = [group(head, at, true)];
@@ -686,7 +707,8 @@ dash.draw('field-select', (sel) => {
     groups = [['above', 'Above median'], ['below', 'Below median'], ['none', 'No growth figure (no students in 2012-13)']]
       .filter(([k]) => list(k).length).map(([k, label]) => group(`${label} (${list(k).length})`, list(k), true));
   }
-  sel.replaceChildren(new Option(ALL_F), ...groups, ...picked.map((f) => option(f, false)));
+  if (not.length) groups.push(group(`Fields with no York students (${not.length})`, not, false));
+  sel.replaceChildren(new Option(ALL_F), ...groups);
   sel.value = fieldCode(p) ? fieldOf(p) : ALL_F;
   sel.classList.remove('is-above', 'is-below');
   const cur = !FIELD_PLAIN && fieldCode(p) && count(fieldOf(p)) > 0 ? tone(fieldOf(p)) : '';
@@ -2759,10 +2781,10 @@ function ovSmall(el, s) {
 const GLANCE = [
   { key: 'headcount', f: () => 'headcount', name: () => 'Headcount', log: true },
   { key: 'grad', f: (p) => ovKey('grad_share', p), name: (p) => 'Graduate share' + (p.md === 'out' ? '' : ' (incl. medical)') },
+  { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
   // Both growth strips at once (2026-12-02, user request), instead of the Domestic | International switch.
   { key: 'dgrowth', f: () => 'dom_growth', name: () => 'Domestic growth since 2012-13', signed: true },
   { key: 'igrowth', f: () => 'intl_growth', name: () => 'International growth since 2012-13', signed: true },
-  { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
 ];
 const glanceFmt = (f) => (f === 'headcount' ? fmtN : LISTS[f].fmt);
 // The comparison's rows (York and the group's members) for the selected filters, and each measure's rank.
@@ -3090,11 +3112,14 @@ dash.draw('glance-rows', (tb) => {
   table.querySelectorAll('th[data-glance]').forEach((th) => {
     th.querySelector('.ux-sort').textContent = th.dataset.label;
   });
+  // Column sets (2026-12-07, user request): the selected year's figures, then growth since 2012-13.
+  const yr = table.querySelector('.ux-colgroup-yr');
+  if (yr) yr.textContent = `(${shortYear(p.year)})`;
   const list = glanceData(p);
   sortRows(list, table);
   const cell = (d, m) => {
     const v = d[m.key];
-    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : ''));
+    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : '') + (m.key === 'dgrowth' ? ' ux-colgroup-start' : ''));
     if (v == null) { c.textContent = '—'; return c; }
     c.append(cite('span', glanceFmt(m.f(p))(v), d.source ?? 'totals', m.f(p), 'key=' + enc(d.row.key)));
     if (d['rank_' + m.key] != null) {
@@ -3140,9 +3165,10 @@ dash.draw('ov-3d-title', (el) => {
 const FC_H = 5;
 const FC_BACK = 3;
 const FC_Z = 1.2816; // 80% range
-const FC_MODELS = { damped: 'Damped trend', linear: 'Linear trend', drift: 'Average change (drift)' };
+// Only the damped trend is offered (2026-12-07, user request: model selection removed); linear and drift stay in the code.
+const FC_MODELS = { damped: 'Damped trend' };
 const FC_MEASURES = { total: 'All students', dom: 'Domestic students', intl: 'International students' };
-const fcModel = (p) => (FC_MODELS[p.fmodel] ? p.fmodel : 'damped');
+const fcModel = () => 'damped';
 const fcMeasure = (p, hasIntl) => (hasIntl && FC_MEASURES[p.fmeasure] ? p.fmeasure : 'total');
 const fcState = { inst: FOCUS };
 const fcCache = new Map();
@@ -3254,7 +3280,7 @@ function fcData(p) {
   }
   const hasIntl = [...series.values()].every((h) => h.every((r) => r.intl != null));
   const measure = fcMeasure(p, hasIntl);
-  const hold = p.fhold === 'yes';
+  const hold = false; // Hold option hidden and off (2026-12-07, user request); was p.fhold === 'yes'.
   const last = years.at(-1);
   const y0 = Number(last.slice(0, 4));
   const fYears = d3.range(1, FC_H + 1).map((h) => `${y0 + h}-${y0 + h + 1}`);
@@ -3365,7 +3391,6 @@ function fcSync(p, d) {
     r.disabled = !d.hasIntl && r.value !== 'total';
     r.closest('label').title = r.disabled ? 'Domestic and international numbers are only known for all students; clear the filters to use them.' : '';
   });
-  document.querySelectorAll('.ux .ux-fmodel').forEach((s) => { s.value = fcModel(p); });
   document.querySelectorAll('.ux .ux-fhold').forEach((c) => {
     c.checked = d.hold;
     c.disabled = !d.hasIntl || d.measure === 'dom';
@@ -3408,13 +3433,11 @@ dash.draw('fc-table', (el) => {
   rows.forEach((o, k) => tb.append(tr(o, k + 1)));
   if (peers) tb.append(tr(peers, null));
   t.append(tb);
-  // Which model did best in the backtest, across the universities shown.
-  const avg = Object.fromEntries(Object.keys(FC_MODELS).map((mm) => [mm, d3.mean(rows, (o) => o.back[mm].err)]));
-  const bestM = Object.keys(avg).sort((a, b) => avg[a] - avg[b])[0];
+  // The damped trend's backtest error, averaged across the universities shown.
+  const avg = d3.mean(rows, (o) => o.back.damped.err);
   const note = document.createElement('p');
   note.className = 'ux-note';
-  note.textContent = `Backtest (fitted on ${shortYear(d.years[0])} to ${shortYear(d.years.at(-1 - FC_BACK))}, checked against the next ${FC_BACK} years), average error across these universities: `
-    + Object.keys(FC_MODELS).map((mm) => `${FC_MODELS[mm]} ${fmtP(avg[mm])}`).join(' · ') + `. Lowest: ${FC_MODELS[bestM]}.`;
+  note.textContent = `Backtest (fitted on ${shortYear(d.years[0])} to ${shortYear(d.years.at(-1 - FC_BACK))}, checked against the next ${FC_BACK} years), average error across these universities: ${fmtP(avg)}.`;
   el.replaceChildren(t, note);
 });
 document.addEventListener('change', (e) => {

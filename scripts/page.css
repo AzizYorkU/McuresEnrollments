@@ -290,9 +290,9 @@
 /* Card order (gorder: the three cards top to bottom, set as each card's order): Move up / Move down buttons. */
 .ux-ghead { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
 .ux-ghead h2 { margin: 0; }
-.ux-gswap, .ux-gmove { flex: none; font-size: var(--cds-font-size-caption); }
+.ux-gswap, .ux-gmove, .ux-fmove { flex: none; font-size: var(--cds-font-size-caption); }
 .ux-gmoves { display: flex; flex: none; gap: 0.4rem; }
-.ux-gmove[hidden] { display: none; }
+.ux-gmove[hidden], .ux-fmove[hidden] { display: none; }
 .ux-trends { position: relative; min-height: 210px; }
 .ux-trend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
 .ux-trend-back { margin-right: 1rem; }
@@ -307,6 +307,12 @@
 .ux-glance-table tr.is-picked td { background: var(--cds-chart-grid); font-weight: 600; }
 .ux-glance-table tr.is-picked td:first-child { box-shadow: inset 3px 0 0 var(--york); }
 .ux-glance-table tr.is-bold td:first-child { font-weight: 600; }
+/* Glance table: a header row naming the two column sets (selected year | since 2012-13); it scrolls away, the column row stays. */
+.ux-glance-table tr.ux-colgroups th { position: static; border-bottom: 0; }
+.ux-glance-table th.ux-colgroup { padding: var(--cds-pad-xs) var(--cds-pad-sm) 0; text-align: center; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg); }
+.ux-glance-table th.ux-colgroup > span { font-weight: 400; color: var(--color-fg-muted); }
+.ux-glance-table th.ux-colgroup::after { content: ""; display: block; margin-top: 2px; border-bottom: 2px solid var(--color-border-line); }
+.ux-glance-table .ux-colgroup-start { border-left: 1px solid var(--color-border-line); }
 .ux-glance-table tr.is-comb td { color: var(--color-fg-muted); border-top: 1px dashed var(--color-border-line); }
 
 .ux-sort.ux-nosort { display: block; cursor: default; }

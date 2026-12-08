@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -244,8 +244,8 @@ def ov_detail(f, title, last, extra):
 PEERS_NOTE = " Peers is shown only for the % column, because its heads are the whole group’s total."
 ov_details = (ov_detail("headcount", "Headcount", "Share of Students", "")
               + ov_detail("grad_share", "Graduate share", "Grad Share", " Heads count graduate students only." + PEERS_NOTE)
-              + ov_detail("dom_growth", "Domestic vs international growth", "Growth Rate", " Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.")
-              + ov_detail("intl_share", "International share", "Intl Share", " Heads count international students only." + PEERS_NOTE))
+              + ov_detail("intl_share", "International share", "Intl Share", " Heads count international students only." + PEERS_NOTE)
+              + ov_detail("dom_growth", "Domestic vs international growth", "Growth Rate", " Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column."))
 
 # Advanced pages live outside this repo's published code (advanced/src, git-ignored); here they're placeholders.
 adv_nav, adv_sections = "@@ADV_NAV@@", "@@ADV_SECTIONS@@"
@@ -296,8 +296,8 @@ html = f"""<meta name="dash-one-writer">
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="compact" aria-pressed="true">Compact View</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="headcount" aria-pressed="false">Headcount</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="grad_share" aria-pressed="false">Graduate share</button>
-        <button class="ux-tab ux-ovtab" type="button" data-ovtab="dom_growth" aria-pressed="false">Domestic vs international growth</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="intl_share" aria-pressed="false">International share</button>
+        <button class="ux-tab ux-ovtab" type="button" data-ovtab="dom_growth" aria-pressed="false">Domestic vs international growth</button>
       </div>
       <div class="ux-ovcompact" data-ovpanel="compact">
       <div class="ux-glance" id="figures">
@@ -311,16 +311,19 @@ html = f"""<meta name="dash-one-writer">
         </div>
         <div class="ux-card" id="glance-table-card" data-gcard="table">
           <div class="ux-ghead"><h2>All measures by university</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
-          <p class="ux-note">Each figure with its rank in the comparison (#). Click a heading to sort. Peers (combined): the group’s members added together, not ranked. Growth is since 2012-13; domestic is all students less international. Graduate share, growth and international share are only available for all students, so they show — with a filter.</p>
           <div class="ux-scroll ux-scroll-tall">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
-              <thead><tr>
+              <thead><tr class="ux-colgroups">
+                <th></th>
+                <th class="ux-colgroup" colspan="3">For the selected year <span class="ux-colgroup-yr"></span></th>
+                <th class="ux-colgroup ux-colgroup-start" colspan="2">Since 2012-13</th>
+              </tr><tr>
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
                 <th class="ux-num" data-glance="headcount" data-label="Headcount"><button class="ux-sort" data-sort="headcount">Headcount</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
-                <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
-                <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
+                <th class="ux-num ux-colgroup-start" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
+                <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
               </tr></thead>
               <tbody data-draw="glance-rows"></tbody>
             </table>
@@ -328,7 +331,6 @@ html = f"""<meta name="dash-one-writer">
         </div>
         <div class="ux-card" id="glance-trend-card" data-gcard="trend">
           <div class="ux-ghead"><h2>Five measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
-          <p class="ux-note">One line chart per measure, 2012-13 to 2024-25. York is orange, the black dashed line is the median of the comparison (York included) and each grey line is another university in it. The dotted line marks the selected year. Hover a chart for each year’s figures and York’s rank; click one to see it on its own. % change shows each university’s change from its own 2012-13 figure (for a share, the change in the share itself, not in points); the two growth charts are already a change since 2012-13, so they look the same either way. Selected study level; graduate share follows the medical students box in Where York stands.</p>
           <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -435,18 +437,17 @@ html = f"""<meta name="dash-one-writer">
     </section>
 {adv_sections}
     <section class="ux-page" data-page="forecast" id="forecast" hidden>
-      <div class="ux-card" id="fc-card">
-        <h2 data-draw="fc-title" data-source="totals peer_groups">Forecast</h2>
+      <div class="ux-card" id="fc-card" data-fcard="chart">
+        <div class="ux-ghead"><h2 data-draw="fc-title" data-source="totals peer_groups">Forecast</h2><span class="ux-gmoves"><button class="ux-btn ux-fmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-fmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
         <div class="ux-fc-ctl">
           <div class="ux-fmeasure" role="radiogroup" aria-label="Students"><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="total" checked> All students</label><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="dom"> Domestic</label><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="intl"> International</label></div>
-          <label class="ux-field">Model <select class="ux-fmodel"><option value="damped">Damped trend</option><option value="linear">Linear trend</option><option value="drift">Average change (drift)</option></select></label>
-          <label class="ux-gtoggle ux-fhold-l"><input type="checkbox" class="ux-fhold"> Hold international students at their latest level (study-permit cap scenario)</label>
+          <label class="ux-gtoggle ux-fhold-l" style="display:none"><input type="checkbox" class="ux-fhold"> Hold international students at their latest level (study-permit cap scenario)</label>
         </div>
-        <p class="ux-note">Solid lines are actual headcounts, dashed lines the forecast; the shaded band is the 80% range for the highlighted university (click a line, name or table row to pick another). Each university is forecast from its own history only, with domestic and international students forecast separately and added up. The models can’t see policy changes, such as the 2024 cap on international study permits, or the recent fall in international numbers beyond what the trend shows. With 13 years of data, treat the forecast as “if recent trends continue”, not a prediction.</p>
+        <p class="ux-note">Solid lines are actual headcounts, dashed lines the forecast; the shaded band is the 80% range for the highlighted university (click a line, name or table row to pick another). Each university is forecast from its own history only, with domestic and international students forecast separately and added up. The model (a damped trend) can’t see policy changes, such as the 2024 cap on international study permits, or the recent fall in international numbers beyond what the trend shows. With 13 years of data, treat the forecast as “if recent trends continue”, not a prediction.</p>
         <div class="ux-chart ux-chart-big dash-skeleton" data-draw="fc-chart" data-source="totals group_totals peer_groups"></div>
       </div>
-      <div class="ux-card" id="fc-table-card">
-        <h2>Forecast by university</h2>
+      <div class="ux-card" id="fc-table-card" data-fcard="table">
+        <div class="ux-ghead"><h2>Forecast by university</h2><span class="ux-gmoves"><button class="ux-btn ux-fmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-fmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
         <div class="ux-scroll dash-skeleton" data-draw="fc-table" data-source="totals group_totals peer_groups"></div>
       </div>
     </section>

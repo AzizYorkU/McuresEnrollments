@@ -9,7 +9,7 @@
 <script src="d3.min.js"></script>
 <script>
 window.DASH_SOURCES = {"status": "data/status.csv", "peer_groups": "data/peer_groups.csv", "medical": "data/medical.csv", "cip2": "data/cip2.csv", "cip": "data/cip.csv", "country": "data/country.csv", "age": "data/age.csv", "gender": "data/gender.csv", "tongue": "data/tongue.csv", "credential": "data/credential.csv", "studyyear": "data/studyyear.csv"};
-window.DASH_PARAMS = {"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"};
+window.DASH_PARAMS = {"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"};
 window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 </script>
 <script src="dash.js"></script>
@@ -309,9 +309,9 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 /* Card order (gorder: the three cards top to bottom, set as each card's order): Move up / Move down buttons. */
 .ux-ghead { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
 .ux-ghead h2 { margin: 0; }
-.ux-gswap, .ux-gmove { flex: none; font-size: var(--cds-font-size-caption); }
+.ux-gswap, .ux-gmove, .ux-fmove { flex: none; font-size: var(--cds-font-size-caption); }
 .ux-gmoves { display: flex; flex: none; gap: 0.4rem; }
-.ux-gmove[hidden] { display: none; }
+.ux-gmove[hidden], .ux-fmove[hidden] { display: none; }
 .ux-trends { position: relative; min-height: 210px; }
 .ux-trend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
 .ux-trend-back { margin-right: 1rem; }
@@ -326,6 +326,12 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 .ux-glance-table tr.is-picked td { background: var(--cds-chart-grid); font-weight: 600; }
 .ux-glance-table tr.is-picked td:first-child { box-shadow: inset 3px 0 0 var(--york); }
 .ux-glance-table tr.is-bold td:first-child { font-weight: 600; }
+/* Glance table: a header row naming the two column sets (selected year | since 2012-13); it scrolls away, the column row stays. */
+.ux-glance-table tr.ux-colgroups th { position: static; border-bottom: 0; }
+.ux-glance-table th.ux-colgroup { padding: var(--cds-pad-xs) var(--cds-pad-sm) 0; text-align: center; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg); }
+.ux-glance-table th.ux-colgroup > span { font-weight: 400; color: var(--color-fg-muted); }
+.ux-glance-table th.ux-colgroup::after { content: ""; display: block; margin-top: 2px; border-bottom: 2px solid var(--color-border-line); }
+.ux-glance-table .ux-colgroup-start { border-left: 1px solid var(--color-border-line); }
 .ux-glance-table tr.is-comb td { color: var(--color-fg-muted); border-top: 1px dashed var(--color-border-line); }
 
 .ux-sort.ux-nosort { display: block; cursor: default; }
@@ -413,8 +419,8 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="compact" aria-pressed="true">Compact View</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="headcount" aria-pressed="false">Headcount</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="grad_share" aria-pressed="false">Graduate share</button>
-        <button class="ux-tab ux-ovtab" type="button" data-ovtab="dom_growth" aria-pressed="false">Domestic vs international growth</button>
         <button class="ux-tab ux-ovtab" type="button" data-ovtab="intl_share" aria-pressed="false">International share</button>
+        <button class="ux-tab ux-ovtab" type="button" data-ovtab="dom_growth" aria-pressed="false">Domestic vs international growth</button>
       </div>
       <div class="ux-ovcompact" data-ovpanel="compact">
       <div class="ux-glance" id="figures">
@@ -428,16 +434,19 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
         </div>
         <div class="ux-card" id="glance-table-card" data-gcard="table">
           <div class="ux-ghead"><h2>All measures by university</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
-          <p class="ux-note">Each figure with its rank in the comparison (#). Click a heading to sort. Peers (combined): the group’s members added together, not ranked. Growth is since 2012-13; domestic is all students less international. Graduate share, growth and international share are only available for all students, so they show — with a filter.</p>
           <div class="ux-scroll ux-scroll-tall">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
-              <thead><tr>
+              <thead><tr class="ux-colgroups">
+                <th></th>
+                <th class="ux-colgroup" colspan="3">For the selected year <span class="ux-colgroup-yr"></span></th>
+                <th class="ux-colgroup ux-colgroup-start" colspan="2">Since 2012-13</th>
+              </tr><tr>
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
                 <th class="ux-num" data-glance="headcount" data-label="Headcount"><button class="ux-sort" data-sort="headcount">Headcount</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
-                <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
-                <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
+                <th class="ux-num ux-colgroup-start" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
+                <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
               </tr></thead>
               <tbody data-draw="glance-rows"></tbody>
             </table>
@@ -445,7 +454,6 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
         </div>
         <div class="ux-card" id="glance-trend-card" data-gcard="trend">
           <div class="ux-ghead"><h2>Five measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
-          <p class="ux-note">One line chart per measure, 2012-13 to 2024-25. York is orange, the black dashed line is the median of the comparison (York included) and each grey line is another university in it. The dotted line marks the selected year. Hover a chart for each year’s figures and York’s rank; click one to see it on its own. % change shows each university’s change from its own 2012-13 figure (for a share, the change in the share itself, not in points); the two growth charts are already a change since 2012-13, so they look the same either way. Selected study level; graduate share follows the medical students box in Where York stands.</p>
           <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -489,6 +497,25 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
           <div class="ux-3d-box dash-skeleton" data-draw="ov-3d" data-field="grad_share" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
+      <div class="ux-ovd" data-ovpanel="intl_share" hidden>
+        <div class="ux-card ux-list-card" id="detail-intl_share">
+          <p class="ux-list-l">International share</p>
+          <h3 class="ux-rank">York ranks <b data-draw="r-intl_share" data-source="york_standing">—</b></h3>
+          <p class="ux-note ux-no-intl" hidden>Only available for all students. Clear the filters to see it.</p>
+          <label class="ux-field ux-ovcol-field">Column shown <select class="ux-ovcol"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Intl Share</option></select></label>
+          <ol class="ux-list ux-list-one dash-skeleton" data-draw="ov-list" data-one data-field="intl_share" data-source="totals group_totals peer_groups"></ol>
+          <div class="ux-spark dash-skeleton" data-draw="ov-spark" data-field="intl_share" data-source="totals group_totals"></div>
+        </div>
+        <div class="ux-card ux-ovd-chart" id="chart-intl_share">
+          <h3 data-draw="ov-3d-title" data-field="intl_share">—</h3>
+          <div class="ux-ovchart-ctl">
+            <label class="ux-field ux-ovcol-field">Chart shows <select class="ux-ov3col"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Intl Share</option></select></label>
+            <div class="ux-ovview" role="radiogroup" aria-label="Chart type"><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="bar"> 3D bars</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="heat" checked> Heatmap</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="bump"> Bump (rank)</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="small"> Small multiples</label></div>
+          </div>
+          <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures. Heads count international students only. Peers is shown only for the % column, because its heads are the whole group’s total.</p>
+          <div class="ux-3d-box dash-skeleton" data-draw="ov-3d" data-field="intl_share" data-source="totals group_totals peer_groups"></div>
+        </div>
+      </div>
       <div class="ux-ovd" data-ovpanel="dom_growth" hidden>
         <div class="ux-card ux-list-card" id="detail-dom_growth">
           <p class="ux-list-l">Domestic vs international growth</p>
@@ -508,25 +535,6 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
           </div>
           <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures. Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.</p>
           <div class="ux-3d-box dash-skeleton" data-draw="ov-3d" data-field="dom_growth" data-source="totals group_totals peer_groups"></div>
-        </div>
-      </div>
-      <div class="ux-ovd" data-ovpanel="intl_share" hidden>
-        <div class="ux-card ux-list-card" id="detail-intl_share">
-          <p class="ux-list-l">International share</p>
-          <h3 class="ux-rank">York ranks <b data-draw="r-intl_share" data-source="york_standing">—</b></h3>
-          <p class="ux-note ux-no-intl" hidden>Only available for all students. Clear the filters to see it.</p>
-          <label class="ux-field ux-ovcol-field">Column shown <select class="ux-ovcol"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Intl Share</option></select></label>
-          <ol class="ux-list ux-list-one dash-skeleton" data-draw="ov-list" data-one data-field="intl_share" data-source="totals group_totals peer_groups"></ol>
-          <div class="ux-spark dash-skeleton" data-draw="ov-spark" data-field="intl_share" data-source="totals group_totals"></div>
-        </div>
-        <div class="ux-card ux-ovd-chart" id="chart-intl_share">
-          <h3 data-draw="ov-3d-title" data-field="intl_share">—</h3>
-          <div class="ux-ovchart-ctl">
-            <label class="ux-field ux-ovcol-field">Chart shows <select class="ux-ov3col"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Intl Share</option></select></label>
-            <div class="ux-ovview" role="radiogroup" aria-label="Chart type"><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="bar"> 3D bars</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="heat" checked> Heatmap</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="bump"> Bump (rank)</label><label class="ux-gtoggle"><input type="radio" name="ovview-intl_share" value="small"> Small multiples</label></div>
-          </div>
-          <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures. Heads count international students only. Peers is shown only for the % column, because its heads are the whole group’s total.</p>
-          <div class="ux-3d-box dash-skeleton" data-draw="ov-3d" data-field="intl_share" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
     </section>
@@ -613,18 +621,17 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 
 
     <section class="ux-page" data-page="forecast" id="forecast" hidden>
-      <div class="ux-card" id="fc-card">
-        <h2 data-draw="fc-title" data-source="totals peer_groups">Forecast</h2>
+      <div class="ux-card" id="fc-card" data-fcard="chart">
+        <div class="ux-ghead"><h2 data-draw="fc-title" data-source="totals peer_groups">Forecast</h2><span class="ux-gmoves"><button class="ux-btn ux-fmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-fmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
         <div class="ux-fc-ctl">
           <div class="ux-fmeasure" role="radiogroup" aria-label="Students"><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="total" checked> All students</label><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="dom"> Domestic</label><label class="ux-gtoggle"><input type="radio" name="fmeasure" value="intl"> International</label></div>
-          <label class="ux-field">Model <select class="ux-fmodel"><option value="damped">Damped trend</option><option value="linear">Linear trend</option><option value="drift">Average change (drift)</option></select></label>
-          <label class="ux-gtoggle ux-fhold-l"><input type="checkbox" class="ux-fhold"> Hold international students at their latest level (study-permit cap scenario)</label>
+          <label class="ux-gtoggle ux-fhold-l" style="display:none"><input type="checkbox" class="ux-fhold"> Hold international students at their latest level (study-permit cap scenario)</label>
         </div>
-        <p class="ux-note">Solid lines are actual headcounts, dashed lines the forecast; the shaded band is the 80% range for the highlighted university (click a line, name or table row to pick another). Each university is forecast from its own history only, with domestic and international students forecast separately and added up. The models can’t see policy changes, such as the 2024 cap on international study permits, or the recent fall in international numbers beyond what the trend shows. With 13 years of data, treat the forecast as “if recent trends continue”, not a prediction.</p>
+        <p class="ux-note">Solid lines are actual headcounts, dashed lines the forecast; the shaded band is the 80% range for the highlighted university (click a line, name or table row to pick another). Each university is forecast from its own history only, with domestic and international students forecast separately and added up. The model (a damped trend) can’t see policy changes, such as the 2024 cap on international study permits, or the recent fall in international numbers beyond what the trend shows. With 13 years of data, treat the forecast as “if recent trends continue”, not a prediction.</p>
         <div class="ux-chart ux-chart-big dash-skeleton" data-draw="fc-chart" data-source="totals group_totals peer_groups"></div>
       </div>
-      <div class="ux-card" id="fc-table-card">
-        <h2>Forecast by university</h2>
+      <div class="ux-card" id="fc-table-card" data-fcard="table">
+        <div class="ux-ghead"><h2>Forecast by university</h2><span class="ux-gmoves"><button class="ux-btn ux-fmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-fmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
         <div class="ux-scroll dash-skeleton" data-draw="fc-table" data-source="totals group_totals peer_groups"></div>
       </div>
     </section>
@@ -1832,9 +1839,10 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('.ux .ux-reset')) {
     if (gpick.inst) closeFields();
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
-    const { gorder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
+    const { gorder, forder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
     dash.resetParams();
     if (gorder) dash.setParams({ gorder });
+    if (forder) dash.setParams({ forder });
     if (fporder === 'table') dash.setParams({ fporder });
     dash.draw('ov-list');
   }
@@ -1862,7 +1870,22 @@ document.addEventListener('click', (e) => {
     }
     dash.setParams({ gorder: o.join(',') });
   }
+  // Forecast page: its chart and table cards move up and down the same way (2026-12-07, user request); forder.
+  const fm = e.target.closest('.ux .ux-fmove');
+  if (fm) {
+    const o = fOrder(dash.params());
+    const i = o.indexOf(fm.closest('[data-fcard]').dataset.fcard);
+    const j = i + Number(fm.dataset.dir);
+    if (i < 0 || j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]];
+    dash.setParams({ forder: o.join(',') });
+  }
 });
+const F_CARDS = ['chart', 'table'];
+function fOrder(p) {
+  const o = String(p.forder ?? '').split(',').filter((c) => F_CARDS.includes(c));
+  return o.length === F_CARDS.length && new Set(o).size === o.length ? o : [...F_CARDS];
+}
 document.addEventListener('change', (e) => {
   if (e.target.matches('.ux .ux-ovcol')) dash.setParams({ ovcol: e.target.value });
   if (e.target.matches('.ux .ux-md')) dash.setParams({ md: e.target.checked ? 'in' : 'out' });
@@ -1972,6 +1995,12 @@ dash.onData(() => {
     c.style.order = k;
     c.querySelectorAll('.ux-gmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === go.length - 1 : k === 0; });
   });
+  const fo = fOrder(p);
+  document.querySelectorAll('.ux [data-fcard]').forEach((c) => {
+    const k = fo.indexOf(c.dataset.fcard);
+    c.style.order = k;
+    c.querySelectorAll('.ux-fmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === fo.length - 1 : k === 0; });
+  });
   document.querySelectorAll('.ux .ux-fpmain').forEach((g) => g.classList.toggle('is-table-first', p.fporder === 'table'));
   document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
@@ -2050,8 +2079,7 @@ dash.draw('field-select', (sel) => {
     return og;
   };
   const head = FIELD_PLAIN ? `Fields with York students (${at.length})` : p.year === FIRST ? `Fields with York students (${at.length})` : `Fields with York students (${at.length}): growth since 2012-13, York vs ${p.group}`;
-  // Fields without York students aren't listed, unless one is already picked.
-  const picked = not.filter((f) => f === fieldOf(p));
+  // Fields without York students (2026-12-07, user request): listed in their own section at the bottom, so the list is complete.
   // Overview (2026-12-02, user request): fields split by York's growth since 2012-13 against the median of the
   // other universities in the comparison group (same field, level and year). Ties count as above.
   let groups = [group(head, at, true)];
@@ -2069,7 +2097,8 @@ dash.draw('field-select', (sel) => {
     groups = [['above', 'Above median'], ['below', 'Below median'], ['none', 'No growth figure (no students in 2012-13)']]
       .filter(([k]) => list(k).length).map(([k, label]) => group(`${label} (${list(k).length})`, list(k), true));
   }
-  sel.replaceChildren(new Option(ALL_F), ...groups, ...picked.map((f) => option(f, false)));
+  if (not.length) groups.push(group(`Fields with no York students (${not.length})`, not, false));
+  sel.replaceChildren(new Option(ALL_F), ...groups);
   sel.value = fieldCode(p) ? fieldOf(p) : ALL_F;
   sel.classList.remove('is-above', 'is-below');
   const cur = !FIELD_PLAIN && fieldCode(p) && count(fieldOf(p)) > 0 ? tone(fieldOf(p)) : '';
@@ -4142,10 +4171,10 @@ function ovSmall(el, s) {
 const GLANCE = [
   { key: 'headcount', f: () => 'headcount', name: () => 'Headcount', log: true },
   { key: 'grad', f: (p) => ovKey('grad_share', p), name: (p) => 'Graduate share' + (p.md === 'out' ? '' : ' (incl. medical)') },
+  { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
   // Both growth strips at once (2026-12-02, user request), instead of the Domestic | International switch.
   { key: 'dgrowth', f: () => 'dom_growth', name: () => 'Domestic growth since 2012-13', signed: true },
   { key: 'igrowth', f: () => 'intl_growth', name: () => 'International growth since 2012-13', signed: true },
-  { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
 ];
 const glanceFmt = (f) => (f === 'headcount' ? fmtN : LISTS[f].fmt);
 // The comparison's rows (York and the group's members) for the selected filters, and each measure's rank.
@@ -4473,11 +4502,14 @@ dash.draw('glance-rows', (tb) => {
   table.querySelectorAll('th[data-glance]').forEach((th) => {
     th.querySelector('.ux-sort').textContent = th.dataset.label;
   });
+  // Column sets (2026-12-07, user request): the selected year's figures, then growth since 2012-13.
+  const yr = table.querySelector('.ux-colgroup-yr');
+  if (yr) yr.textContent = `(${shortYear(p.year)})`;
   const list = glanceData(p);
   sortRows(list, table);
   const cell = (d, m) => {
     const v = d[m.key];
-    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : ''));
+    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : '') + (m.key === 'dgrowth' ? ' ux-colgroup-start' : ''));
     if (v == null) { c.textContent = '—'; return c; }
     c.append(cite('span', glanceFmt(m.f(p))(v), d.source ?? 'totals', m.f(p), 'key=' + enc(d.row.key)));
     if (d['rank_' + m.key] != null) {
@@ -4523,9 +4555,10 @@ dash.draw('ov-3d-title', (el) => {
 const FC_H = 5;
 const FC_BACK = 3;
 const FC_Z = 1.2816; // 80% range
-const FC_MODELS = { damped: 'Damped trend', linear: 'Linear trend', drift: 'Average change (drift)' };
+// Only the damped trend is offered (2026-12-07, user request: model selection removed); linear and drift stay in the code.
+const FC_MODELS = { damped: 'Damped trend' };
 const FC_MEASURES = { total: 'All students', dom: 'Domestic students', intl: 'International students' };
-const fcModel = (p) => (FC_MODELS[p.fmodel] ? p.fmodel : 'damped');
+const fcModel = () => 'damped';
 const fcMeasure = (p, hasIntl) => (hasIntl && FC_MEASURES[p.fmeasure] ? p.fmeasure : 'total');
 const fcState = { inst: FOCUS };
 const fcCache = new Map();
@@ -4637,7 +4670,7 @@ function fcData(p) {
   }
   const hasIntl = [...series.values()].every((h) => h.every((r) => r.intl != null));
   const measure = fcMeasure(p, hasIntl);
-  const hold = p.fhold === 'yes';
+  const hold = false; // Hold option hidden and off (2026-12-07, user request); was p.fhold === 'yes'.
   const last = years.at(-1);
   const y0 = Number(last.slice(0, 4));
   const fYears = d3.range(1, FC_H + 1).map((h) => `${y0 + h}-${y0 + h + 1}`);
@@ -4748,7 +4781,6 @@ function fcSync(p, d) {
     r.disabled = !d.hasIntl && r.value !== 'total';
     r.closest('label').title = r.disabled ? 'Domestic and international numbers are only known for all students; clear the filters to use them.' : '';
   });
-  document.querySelectorAll('.ux .ux-fmodel').forEach((s) => { s.value = fcModel(p); });
   document.querySelectorAll('.ux .ux-fhold').forEach((c) => {
     c.checked = d.hold;
     c.disabled = !d.hasIntl || d.measure === 'dom';
@@ -4791,13 +4823,11 @@ dash.draw('fc-table', (el) => {
   rows.forEach((o, k) => tb.append(tr(o, k + 1)));
   if (peers) tb.append(tr(peers, null));
   t.append(tb);
-  // Which model did best in the backtest, across the universities shown.
-  const avg = Object.fromEntries(Object.keys(FC_MODELS).map((mm) => [mm, d3.mean(rows, (o) => o.back[mm].err)]));
-  const bestM = Object.keys(avg).sort((a, b) => avg[a] - avg[b])[0];
+  // The damped trend's backtest error, averaged across the universities shown.
+  const avg = d3.mean(rows, (o) => o.back.damped.err);
   const note = document.createElement('p');
   note.className = 'ux-note';
-  note.textContent = `Backtest (fitted on ${shortYear(d.years[0])} to ${shortYear(d.years.at(-1 - FC_BACK))}, checked against the next ${FC_BACK} years), average error across these universities: `
-    + Object.keys(FC_MODELS).map((mm) => `${FC_MODELS[mm]} ${fmtP(avg[mm])}`).join(' · ') + `. Lowest: ${FC_MODELS[bestM]}.`;
+  note.textContent = `Backtest (fitted on ${shortYear(d.years[0])} to ${shortYear(d.years.at(-1 - FC_BACK))}, checked against the next ${FC_BACK} years), average error across these universities: ${fmtP(avg)}.`;
   el.replaceChildren(t, note);
 });
 document.addEventListener('change', (e) => {
