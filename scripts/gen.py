@@ -276,7 +276,7 @@ html = f"""<meta name="dash-one-writer">
     <div class="ux-filters" id="filters">
       <label class="ux-field">Year <select id="f-year" data-draw="year-select" data-source="totals"></select></label>
       <label class="ux-field">Compare with <select id="f-group" data-draw="group-select" data-source="peer_groups"></select></label>
-      <label class="ux-field">Study level
+      <label class="ux-field" style="display:none">Study level
         <select id="f-level" class="ux-level">
           <option>All levels</option>
           <option>Undergraduate</option>
@@ -285,7 +285,7 @@ html = f"""<meta name="dash-one-writer">
       </label>
       <label class="ux-field ux-field-wide">Field of study <select id="f-field" class="ux-field-select" data-draw="field-select" data-source="totals group_totals"></select></label>
       <label class="ux-field">Citizenship <select id="f-citizen" class="ux-subset" data-draw="subset-select" data-subset="citizen" data-source="totals"></select></label>
-      <label class="ux-field">Gender <select id="f-gender" class="ux-subset" data-draw="subset-select" data-subset="gender" data-source="totals"></select></label>
+      <label class="ux-field" style="display:none">Gender <select id="f-gender" class="ux-subset" data-draw="subset-select" data-subset="gender" data-source="totals"></select></label>
       <div class="ux-field ux-reset-cell"><button class="ux-btn ux-reset" type="button">Reset</button></div>
     </div>
     <!-- Slim bar that stays at the top once the filters scroll out of view: the current selection + a way back. -->
