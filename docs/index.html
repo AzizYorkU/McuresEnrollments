@@ -9,7 +9,7 @@
 <script src="d3.min.js"></script>
 <script>
 window.DASH_SOURCES = {"status": "data/status.csv", "peer_groups": "data/peer_groups.csv", "medical": "data/medical.csv", "cip2": "data/cip2.csv", "cip": "data/cip.csv", "country": "data/country.csv", "age": "data/age.csv", "gender": "data/gender.csv", "tongue": "data/tongue.csv", "credential": "data/credential.csv", "studyyear": "data/studyyear.csv"};
-window.DASH_PARAMS = {"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"};
+window.DASH_PARAMS = {"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart", "rcall": "no", "rorder": "chart", "runit": "pct"};
 window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 </script>
 <script src="dash.js"></script>
@@ -227,7 +227,7 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 .ux-dd-hint { padding: 6px 12px 2px; font-size: var(--cds-font-size-caption); color: var(--color-bad); }
 /* Ranking page: rotatable 3D bars. */
 .ux-rank-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); align-items: center; margin-bottom: var(--cds-gap-sm); }
-.ux-rview-tabs { padding-right: var(--cds-gap-lg); border-right: 1px solid var(--color-border-line); }
+.ux-rview-tabs, .ux-rank-controls .ux-rgroup { padding-right: var(--cds-gap-lg); border-right: 1px solid var(--color-border-line); }
 .ux-3d-box { min-height: 340px; }
 .ux-3d-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; margin-bottom: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .ux-3d-wrap { position: relative; }
@@ -359,7 +359,9 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 /* Chart / table swap on Study fields by Institutions (fporder): the button shows on the lower block only. */
 .ux-fpblock { display: grid; gap: var(--cds-gap-xs); min-width: 0; }
 .ux-fpmain.is-table-first .ux-fpblock-table { order: -1; }
-.ux-fpmain:not(.is-table-first) .ux-fpblock-chart .ux-fpswap, .ux-fpmain.is-table-first .ux-fpblock-table .ux-fpswap { display: none; }
+/* Upper block: only ↓ Move down; lower block: only ↑ Move up. */
+.ux-fpmain:not(.is-table-first) .ux-fpblock-chart .ux-fpswap[data-dir="up"], .ux-fpmain:not(.is-table-first) .ux-fpblock-table .ux-fpswap[data-dir="down"],
+.ux-fpmain.is-table-first .ux-fpblock-table .ux-fpswap[data-dir="up"], .ux-fpmain.is-table-first .ux-fpblock-chart .ux-fpswap[data-dir="down"] { display: none; }
 .ux-fpmain .ux-ghead { min-height: 1.9rem; }
 /* Growth page: tighter top, so the charts sit higher (the tabs name the card, so its heading is dropped). */
 .ux-main:has(> #growth:not([hidden])) { gap: var(--cds-gap-sm); }
@@ -370,6 +372,29 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
 #growth > .ux-card > h2 { display: none; }
 #growth > .ux-card { padding: var(--cds-pad-sm) var(--cds-pad-lg) var(--cds-pad-lg); gap: var(--cds-gap-xs); }
 #growth .ux-fpwrap { margin-top: 0; }
+
+/* Ranking: change each year (vertical bars) */
+.ux-rc-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-xl, 2rem); margin-bottom: var(--cds-gap-sm); }
+.ux-rcradio { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-body); }
+.ux-vbars { position: relative; min-height: 340px; }
+/* Ranking: ⇅ Move up swaps the change chart with the ranking chart (rorder); the button shows on the lower card only. */
+#ranking.is-change-first > #rankchg-card { order: 1; }
+#ranking.is-change-first > #rank-card, #ranking.is-change-first > #rank3d-card { order: 2; }
+#ranking:not(.is-change-first) :is(#rank-card, #rank3d-card) .ux-rcswap[data-dir="up"], #ranking:not(.is-change-first) #rankchg-card .ux-rcswap[data-dir="down"],
+#ranking.is-change-first :is(#rank-card, #rank3d-card) .ux-rcswap[data-dir="down"], #ranking.is-change-first #rankchg-card .ux-rcswap[data-dir="up"] { display: none; }
+.ux-rcall { font-size: var(--cds-font-size-body); }
+.ux-rank-controls .ux-runit { align-self: center; }
+.ux-runit:has(input:disabled) { opacity: 0.45; }
+.ux-runit:has(input:disabled) .ux-gtoggle { cursor: default; }
+/* Domestic vs international growth, Both: two growth columns; heatmap/bump drawn twice, stacked. */
+.ux-list-one.ux-list-both .ux-li { grid-template-columns: 1.4rem minmax(0, 1fr) minmax(5.2rem, auto) minmax(5.2rem, auto); }
+.ux-both-part + .ux-both-part { margin-top: var(--cds-gap-md); }
+.ux-both-h { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ux-both-chart { position: relative; }
+.ux-both-legend { margin-bottom: var(--cds-gap-xs); }
+.ux-both-legend svg { margin-right: 0.35rem; vertical-align: middle; }
+.ux-spark-h { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ux-spark-part { position: relative; }
 
 .ux-gli-v { display: none; }
 .ux-gli.is-up .ux-gli-n { color: var(--color-ok); }
@@ -383,7 +408,7 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
     <p class="ux-nav-h">York overall</p>
     <button class="ux-navlink" type="button" data-page="overview">Overview</button>
     <button class="ux-navlink" type="button" data-page="growth">Growth since 2012-13</button>
-    <button class="ux-navlink" type="button" data-page="ranking">Ranking</button>
+    <button class="ux-navlink" type="button" data-page="ranking">Growth Ranking</button>
     <button class="ux-navlink" type="button" data-page="forecast">Forecast</button>
     <p class="ux-nav-h ux-nav-breakdowns">Breakdowns</p>
     <button class="ux-navlink ux-nav-breakdowns" type="button" data-page="mix">York’s mix</button>
@@ -520,7 +545,7 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
         <div class="ux-card ux-list-card" id="detail-dom_growth">
           <p class="ux-list-l">Domestic vs international growth</p>
           <h3 class="ux-rank">York ranks <b data-draw="r-dom_growth" data-source="york_standing">—</b></h3>
-          <div class="ux-stu" role="radiogroup" aria-label="Students"><label class="ux-gtoggle"><input type="radio" name="stu-tab" value="dom" checked> Domestic</label><label class="ux-gtoggle"><input type="radio" name="stu-tab" value="intl"> International</label></div>
+          <div class="ux-stu" role="radiogroup" aria-label="Students"><label class="ux-gtoggle"><input type="radio" name="stu-tab" value="dom" checked> Domestic</label><label class="ux-gtoggle"><input type="radio" name="stu-tab" value="intl"> International</label><label class="ux-gtoggle"><input type="radio" name="stu-tab" value="both"> Both</label></div>
           <p class="ux-note ux-no-intl" hidden>Only available for all students. Clear the filters to see it.</p>
           <p class="ux-note ux-first-year" hidden>Growth starts in 2013-14. Pick a later year to see it.</p>
           <label class="ux-field ux-ovcol-field">Column shown <select class="ux-ovcol"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Growth Rate</option></select></label>
@@ -533,7 +558,7 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
             <label class="ux-field ux-ovcol-field">Chart shows <select class="ux-ov3col"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Growth Rate</option></select></label>
             <div class="ux-ovview" role="radiogroup" aria-label="Chart type"><label class="ux-gtoggle"><input type="radio" name="ovview-dom_growth" value="bar"> 3D bars</label><label class="ux-gtoggle"><input type="radio" name="ovview-dom_growth" value="heat" checked> Heatmap</label><label class="ux-gtoggle"><input type="radio" name="ovview-dom_growth" value="bump"> Bump (rank)</label><label class="ux-gtoggle"><input type="radio" name="ovview-dom_growth" value="small"> Small multiples</label></div>
           </div>
-          <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures. Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.</p>
+          <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures. Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.<span class="ux-stu-both" hidden> With Both, each chart is drawn twice: domestic above international, each on its own scale.</span></p>
           <div class="ux-3d-box dash-skeleton" data-draw="ov-3d" data-field="dom_growth" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -581,11 +606,11 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
           <div class="ux-fpcol"><p class="ux-fp-h">2. Program</p><div class="ux-glist ux-fplist" data-draw="fp-progs" data-source="totals cip peer_groups" role="listbox" aria-label="Detailed programs"></div></div>
           <div class="ux-fpcol ux-fpmain">
             <div class="ux-fpblock ux-fpblock-chart">
-              <div class="ux-ghead"><p class="ux-fp-h" data-draw="fp-title" data-source="totals cip peer_groups"></p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+              <div class="ux-ghead"><p class="ux-fp-h" data-draw="fp-title" data-source="totals cip peer_groups"></p><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="up" title="Move this block up">↑ Move up</button><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="down" title="Move this block down">↓ Move down</button></span></div>
               <div class="ux-chart ux-chart-big dash-skeleton" data-draw="fp-chart" data-source="totals cip peer_groups"></div>
             </div>
             <div class="ux-fpblock ux-fpblock-table">
-            <div class="ux-ghead"><p class="ux-fp-h">By university</p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+            <div class="ux-ghead"><p class="ux-fp-h">By university</p><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="up" title="Move this block up">↑ Move up</button><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="down" title="Move this block down">↓ Move down</button></span></div>
             <div class="ux-scroll ux-scroll-short"><table class="ux-table ux-fp-table"><thead><tr><th class="ux-fp-th">University</th><th class="ux-num ux-fp-th" data-fp-col="base">2012-13</th><th class="ux-num ux-fp-th" data-fp-col="end">Selected year</th><th class="ux-num ux-fp-th">Change</th><th class="ux-num ux-fp-th">Change %</th></tr></thead><tbody data-draw="fp-rank" data-source="totals cip peer_groups"></tbody></table></div>
             </div>
           </div>
@@ -599,23 +624,33 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
           <button class="ux-tab ux-rviewtab" data-rview="bars" aria-pressed="true">2D</button>
           <button class="ux-tab ux-rviewtab" data-rview="3d" aria-pressed="false">3D</button>
         </div>
-        <div class="ux-tabs" role="group" aria-label="Rank by">
+        <div class="ux-tabs ux-rgroup" role="group" aria-label="Change since">
           <button class="ux-tab ux-metric" data-metric="change_base" aria-pressed="false">Since 2012-13</button>
           <button class="ux-tab ux-metric" data-metric="change_prev" aria-pressed="false">Previous year</button>
-          <button class="ux-tab ux-metric" data-metric="headcount" aria-pressed="false">Headcount</button>
-          <button class="ux-tab ux-metric" data-metric="intl_share" aria-pressed="false">International share</button>
+        </div>
+        <div class="ux-tabs" role="group" aria-label="Show change as">
+          <button class="ux-tab ux-runittab" data-runit="pct" aria-pressed="true">% change</button>
+          <button class="ux-tab ux-runittab" data-runit="heads" aria-pressed="false" title="Change in heads" aria-label="Change in heads">Δ Heads</button>
         </div>
       </div>
-      <p class="ux-note ux-no-intl" hidden>International share is only available for all students; clear the filters to rank on it.</p>
       <div class="ux-card" id="rank-card" data-rview-panel="bars">
-        <h2>How York ranks against <span data-draw="sel-group">—</span>: <span data-draw="sel-metric">—</span></h2>
+        <div class="ux-ghead"><h2>How York ranks against <span data-draw="sel-group">—</span>: <span data-draw="sel-metric">—</span></h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
         <p class="ux-note">Selected year and study level. A › marks a bar cut short to keep the others readable.</p>
         <div class="ux-hbars dash-skeleton" data-draw="rank-bars" data-source="totals group_totals peer_groups"></div>
       </div>
       <div class="ux-card" id="rank3d-card" data-rview-panel="3d" hidden>
-        <h2><span data-draw="sel-metric">—</span> by year, in 3D</h2>
+        <div class="ux-ghead"><h2><span data-draw="sel-metric">—</span> by year, in 3D</h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
         <p class="ux-note">York and each member of <span data-draw="sel-group">—</span>, from the year you pick here to the Year filter, for the selected study level and filter. Drag the chart or use the arrow keys to rotate it; hover a bar for its figures and a dashed line at its height on the back walls. Bars rise from the 0 level, or drop below it for a fall. Bars further back start higher on the screen, so their tops can look taller than they are; compare them against the dashed line. Growth since 2012-13 starts in 2013-14. Each university has its own colour, matching its name; York is orange and in bold.</p>
         <div class="ux-3d-box dash-skeleton" data-draw="bars3d" data-source="totals peer_groups"></div>
+      </div>
+      <div class="ux-card" id="rankchg-card">
+        <div class="ux-ghead"><h2>Change each year: York and <span data-draw="sel-group">—</span></h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
+        <div class="ux-rc-controls">
+          <label class="ux-gtoggle ux-rcall"><input type="checkbox" name="rcall"> Show each university</label>
+        </div>
+        <p class="ux-note" data-draw="rc-note">—</p>
+        <div class="ux-vbars dash-skeleton" data-draw="rank-change" data-source="totals group_totals peer_groups"></div>
+        <div class="ux-legend-static" data-draw="rc-legend" data-source="peer_groups"></div>
       </div>
     </section>
 
@@ -1581,6 +1616,11 @@ const OV_TOTAL = new Set(['grad_share', 'grad_share_xmd']); // up here, not read
 // rate lists (none at present; retention was one) have no heads: their columns are the 2012 rate, the change and the rate, so to/total fall back too.
 const OV_RATE = new Set([]);
 const ovColOk = (c, f) => (OV_COLS.includes(c) && (c !== 'total' || !f || OV_TOTAL.has(f)) && !(OV_RATE.has(f) && (c === 'to' || c === 'total')) ? c : 'value');
+// Both (stu=both, 2026-12-08, user request): the Domestic vs international growth tab shows both growth rates, so its
+// columns are the rates only.
+// Charts are never combined: with Both, each chart is drawn twice, domestic above international (user, 2026-12-08).
+const SHOW_STU_BOTH = true;
+const stuBoth = (p) => SHOW_STU_BOTH && p.stu === 'both';
 const ovCol = (p, f) => ovColOk(p.ovcol, f);
 // The chart's Chart shows and the table's Column shown are one setting (user request, 2026-11-25): picking either sets both.
 const ov3Col = (p, f) => ovCol(p, f);
@@ -1816,6 +1856,11 @@ document.addEventListener('click', (e) => {
     dash.setParams({ rview: rview.dataset.rview });
     return;
   }
+  const runitTab = e.target.closest('.ux .ux-runittab');
+  if (runitTab) {
+    dash.setParams({ runit: runitTab.dataset.runit });
+    return;
+  }
   const metric = e.target.closest('.ux .ux-metric');
   if (metric) {
     dash.setParams({ metric: metric.dataset.metric });
@@ -1833,17 +1878,21 @@ document.addEventListener('click', (e) => {
     dash.setParams({ gview: gv.dataset.gview });
     return;
   }
+  if (e.target.matches('.ux .ux-rcall input')) { dash.setParams({ rcall: e.target.checked ? 'yes' : 'no' }); return; }
+  if (e.target.closest('.ux .ux-rcswap')) { dash.setParams({ rorder: dash.params().rorder === 'change' ? 'chart' : 'change' }); return; }
+  if (e.target.matches('.ux .ux-rcradio input')) { dash.setParams({ [e.target.name]: e.target.value }); return; }
   if (e.target.matches('.ux .ux-gunit input')) { dash.setParams({ gunit: e.target.value }); return; }
   if (e.target.closest('.ux .ux-gclose')) { closeFields(); return; }
   if (e.target.matches('.ux .ux-gfields')) { setAllProgs(!e.target.checked); return; }
   if (e.target.closest('.ux .ux-reset')) {
     if (gpick.inst) closeFields();
     Object.keys(LISTS).forEach((f) => { sortBy.delete('ov-' + f); sortBy.delete('ovd-' + f); });
-    const { gorder, forder, fporder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
+    const { gorder, forder, fporder, rorder } = dash.params(); // card and chart/table order are layout choices, not filters: Reset keeps them
     dash.resetParams();
     if (gorder) dash.setParams({ gorder });
     if (forder) dash.setParams({ forder });
     if (fporder === 'table') dash.setParams({ fporder });
+    if (rorder === 'change') dash.setParams({ rorder });
     dash.draw('ov-list');
   }
 });
@@ -1967,7 +2016,8 @@ dash.onData(() => {
   document.querySelectorAll('.ux .ux-sw[data-i]').forEach((s) => { s.style.background = dash.colors[Number(s.dataset.i)]; });
   document.querySelectorAll('.ux .ux-sw[data-muted]').forEach((s) => { s.style.background = MUTED; });
   document.querySelectorAll('.ux .ux-dimtab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dim === p.dim)));
-  document.querySelectorAll('.ux .ux-metric').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metric === p.metric)));
+  const mt = ['change_base', 'change_prev'].includes(p.metric) ? p.metric : 'change_base'; // same fallback as rkMetric (declared later)
+  document.querySelectorAll('.ux .ux-metric').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metric === mt)));
   // Ranking page tabs: the ranking bars or the 3D bars by year.
   const rv = p.rview === '3d' ? '3d' : 'bars';
   document.querySelectorAll('.ux .ux-rviewtab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rview === rv)));
@@ -2002,7 +2052,10 @@ dash.onData(() => {
     c.querySelectorAll('.ux-fmove').forEach((b) => { b.hidden = b.dataset.dir === '1' ? k === fo.length - 1 : k === 0; });
   });
   document.querySelectorAll('.ux .ux-fpmain').forEach((g) => g.classList.toggle('is-table-first', p.fporder === 'table'));
-  document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === (p.stu === 'intl' ? 'intl' : 'dom'); });
+  document.querySelectorAll('.ux #ranking').forEach((s) => s.classList.toggle('is-change-first', p.rorder === 'change'));
+  const stu = p.stu === 'intl' || stuBoth(p) ? p.stu : 'dom';
+  document.querySelectorAll('.ux .ux-stu input').forEach((r) => { r.checked = r.value === stu; });
+  document.querySelectorAll('.ux .ux-stu-both').forEach((n) => { n.hidden = stu !== 'both'; });
   document.querySelectorAll('.ux .ux-no-md').forEach((n) => { n.hidden = !(p.md === 'out' && p.level === 'All levels' && subsetOf(fieldOf(p))); });
   document.querySelectorAll('.ux .ux-field-off').forEach((n) => { n.hidden = !filtered; });
   if (p.dim === 'cip') { dash.setParams({ dim: 'cip2' }); return; } // Detailed programs now open inside Field of study
@@ -2208,6 +2261,12 @@ dash.draw('o-base', figure('york_ontario', 'change_base', fmtPt, true));
 const rank = (f0) => (el) => {
   const f = ovKey(f0);
   if (!gate(el, ['york_standing'])) return;
+  if (f0 === 'dom_growth' && stuBoth(P())) {
+    const r = rowOf('york_standing', P());
+    const one = (k) => (r?.['rank_' + k] == null ? '—' : `${r['rank_' + k]} of ${r['n_' + k]}`);
+    el.replaceChildren(`${one('dom_growth')} domestic · ${one('intl_growth')} international`);
+    return;
+  }
   const r = rowOf('york_standing', ovP(f, P()));
   if (!r || r['rank_' + f] == null) {
     el.replaceChildren('—');
@@ -2293,9 +2352,89 @@ function ovRecords(f, p, sort) {
   })() : null;
   return { records, combined, average };
 }
+
+// Domestic vs international growth with Both picked: one table with both growth rates, sorted on either.
+const BOTH_SORT = { key: 'dvalue', dir: 'desc' };
+function bothRows(p) {
+  const by = { key: 'value', dir: 'desc' };
+  const col = ovCol(p, 'dom_growth'); // the Column shown dropdown: both kinds show that column
+  const d = ovRecords('dom_growth', p, by), i = ovRecords('intl_growth', p, by);
+  const iBy = new Map(i.records.map((r) => [r.institution, r]));
+  const names = [...new Set([...d.records, ...i.records].map((r) => r.institution))];
+  const dBy = new Map(d.records.map((r) => [r.institution, r]));
+  const rows = names.map((n) => ({ institution: n, dvalue: dBy.get(n)?.[col] ?? null, ivalue: iBy.get(n)?.[col] ?? null, d: dBy.get(n), i: iBy.get(n) }));
+  for (const k of ['dvalue', 'ivalue']) rows.filter((r) => r[k] != null).sort((a, b) => b[k] - a[k]).forEach((r, n) => { r['rank_' + k] = n + 1; });
+  const sort = sortBy.get('ovd-both') ?? BOTH_SORT;
+  rows.sort(cmpOn(sort.key, sort.dir));
+  const comb = d.combined || i.combined ? { institution: 'Peers', dvalue: d.combined?.[col] ?? null, ivalue: i.combined?.[col] ?? null, d: d.combined, i: i.combined } : null;
+  return { rows, comb, sort, col };
+}
+function drawOvBoth(el, p) {
+  const { rows, comb, sort, col } = bothRows(p);
+  const COLW = { from: 'Initial Heads', to: 'Year Heads', change: 'Change in Heads', value: 'Growth' }[col];
+  const fmt = col === 'value' ? fmtD : col === 'change' ? fmtHeadsChange : fmtN;
+  const signedCol = col === 'value' || col === 'change';
+  const rankKey = sort.key === 'ivalue' ? 'ivalue' : 'dvalue'; // # is the rank on the growth column sorted (domestic otherwise)
+  const span = (text, cls) => {
+    const s = document.createElement('span');
+    s.textContent = text;
+    if (cls) s.className = cls;
+    return s;
+  };
+  const cols = [
+    { key: 'rank', label: '#', name: 'Rank' },
+    { key: 'institution', label: 'University', name: 'University', left: true },
+    { key: 'dvalue', label: `Domestic\n${COLW}`, name: `Domestic ${COLW.toLowerCase()}` },
+    { key: 'ivalue', label: `Intl\n${COLW}`, name: `International ${COLW.toLowerCase()}` },
+  ];
+  const head = document.createElement('li');
+  head.className = 'ux-li is-head';
+  head.append(...cols.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ux-li-sort' + (c.left ? ' is-left' : '');
+    b.textContent = c.label;
+    b.dataset.col = c.key;
+    const on = sort.key === c.key || (c.key === 'rank' && false);
+    if (on) b.dataset.dir = sort.dir;
+    b.title = (c.key === 'rank' ? 'Rank on the growth column sorted (domestic otherwise). ' : '') + 'Click to sort.';
+    b.setAttribute('aria-label', `${c.name}: ${on ? `sorted ${sort.dir === 'asc' ? 'ascending' : 'descending'}, click to reverse` : 'click to sort'}`);
+    b.onclick = () => {
+      const key = c.key === 'rank' ? rankKey : c.key;
+      const dir = sort.key === key ? (sort.dir === 'asc' ? 'desc' : 'asc') : c.key === 'institution' ? 'asc' : 'desc';
+      sortBy.set('ovd-both', { key, dir });
+      drawOvBoth(el, P());
+      dash.draw('ov-3d');
+      el.querySelector(`.ux-li-sort[data-col="${c.key}"]`)?.focus();
+    };
+    return b;
+  }));
+  const val = (v, rec, f) => {
+    const field = col === 'value' ? f : LISTS[f].heads;
+    const src = col === 'from' ? rec?.base : rec?.row;
+    const s = v == null ? span('—') : src && col !== 'change' ? cite('span', fmt(v), rec.source, field, 'key=' + enc(src.key)) : span(fmt(v));
+    s.className = signedCol ? tone(v) : '';
+    s.classList.add('ux-li-v');
+    return s;
+  };
+  const item = (r, cls) => {
+    const li = document.createElement('li');
+    li.className = 'ux-li' + (cls ? ' ' + cls : '') + (OV_BOLD.has(r.institution) ? ' is-bold' : '');
+    if (cls === 'is-york') li.style.setProperty('--york', dash.colors[0]);
+    const rk = r['rank_' + rankKey];
+    li.append(span(rk == null ? '' : String(rk), 'ux-li-rank'), span(r.institution, 'ux-li-name'), val(r.dvalue, r.d, 'dom_growth'), val(r.ivalue, r.i, 'intl_growth'));
+    return li;
+  };
+  const items = rows.map((r) => item(r, r.institution === FOCUS ? 'is-york' : ''));
+  if (comb) items.push(item(comb, 'is-comb'));
+  el.classList.add('ux-list-both');
+  el.replaceChildren(head, ...items);
+}
 function drawOvList(el) {
   if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
   const p = P();
+  el.classList.remove('ux-list-both');
+  if ('one' in el.dataset && el.dataset.field === 'dom_growth' && stuBoth(p)) return drawOvBoth(el, p);
   const f = ovKey(el.dataset.field);
   const spec = LISTS[f];
   // data-one: a tab's table, showing only the column picked in its dropdown.
@@ -2383,9 +2522,26 @@ function drawOvList(el) {
 dash.draw('ov-list', drawOvList);
 
 // Overview: a small chart under each list, York (and peers combined) every year.
-dash.draw('ov-spark', (el) => {
+function drawSpark(el) {
   if (!gate(el, ['totals', 'group_totals'], true)) return;
   const p = P();
+  // Both: two small charts, domestic above international (never on one chart).
+  if (el.dataset.field === 'dom_growth' && stuBoth(p) && !el.dataset.part) {
+    el.replaceChildren(...[['dom_growth', 'Domestic'], ['intl_growth', 'International']].map(([f, t]) => {
+      const wrap = document.createElement('div');
+      const h = document.createElement('p');
+      h.className = 'ux-both-h ux-spark-h';
+      h.textContent = t;
+      const c = document.createElement('div');
+      c.className = 'ux-spark-part';
+      c.dataset.field = f;
+      c.dataset.part = '1';
+      wrap.append(h, c);
+      return wrap;
+    }));
+    el.querySelectorAll('.ux-spark-part').forEach(drawSpark);
+    return;
+  }
   const f = ovKey(el.dataset.field);
   const spec = LISTS[f];
   const york = { name: 'York', color: dash.colors[0],
@@ -2404,7 +2560,7 @@ dash.draw('ov-spark', (el) => {
   const W = Math.max(120, el.clientWidth), H = 120;
   const { svg, tip } = svgIn(el, W, H);
   if (years.length < 2) return;
-  const vals = series.flatMap((s) => s.pts.map((r) => r[f]));
+  const vals = series.flatMap((s) => s.pts.map((r) => r[s.k ?? f]));
   const lo = d3.min(vals), hi = d3.max(vals);
   const pad = (hi - lo) * 0.12 || Math.abs(hi) * 0.05 || 1;
   const y = d3.scaleLinear([spec.signed ? Math.min(0, lo - pad) : lo - pad, spec.signed ? Math.max(0, hi + pad) : hi + pad], [H - 18, 6]);
@@ -2413,8 +2569,9 @@ dash.draw('ov-spark', (el) => {
   svg.append('line').attr('class', 'ux-axis-line').attr('x1', 0).attr('x2', W).attr('y1', H - 18).attr('y2', H - 18);
   svg.append('g').attr('class', 'ux-tick').selectAll('text').data([years[0], years[years.length - 1]]).join('text')
     .attr('x', (yr, i) => (i ? W : 0)).attr('y', H - 4).attr('text-anchor', (yr, i) => (i ? 'end' : 'start')).text(shortYear);
-  const line = d3.line().x((r) => x(r.year)).y((r) => y(r[f]));
-  svg.append('g').selectAll('path').data(series.slice().reverse()).join('path').attr('d', (s) => line(s.pts))
+  const line = (s) => d3.line().x((r) => x(r.year)).y((r) => y(r[s.k ?? f]))(s.pts);
+  svg.append('g').selectAll('path').data(series.slice().reverse()).join('path').attr('d', line)
+    .attr('stroke-dasharray', (s) => s.dash ?? null)
     .style('fill', 'none').style('stroke', (s) => s.color).attr('stroke-width', (s) => (s === york ? 2 : 1.5))
     .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
   const selYear = ovP(f, p).year;
@@ -2428,11 +2585,12 @@ dash.draw('ov-spark', (el) => {
       rule.attr('x1', x(yr)).attr('x2', x(yr)).attr('opacity', 1);
       showTip(el, tip, e, shortYear(yr), series.map((s) => {
         const r = s.pts.find((d) => d.year === yr);
-        return { color: series.length > 1 ? s.color : null, name: s.name, value: r ? spec.fmt(r[f]) : '—' };
+        return { color: series.length > 1 ? s.color : null, name: s.name, value: r ? spec.fmt(r[s.k ?? f]) : '—' };
       }));
     })
     .on('mouseleave', () => { tip.hidden = true; rule.attr('opacity', 0); });
-});
+}
+dash.draw('ov-spark', drawSpark);
 
 // The Growth page's radio: plot % change since 2012-13 (from v, indexed to 100) or number of heads (n).
 const fmtChg = (v) => (Math.round(v) === 100 ? '0%' : d3.format('+.0%')(v / 100 - 1));
@@ -3215,22 +3373,55 @@ dash.draw('share', (el) => {
 const METRICS = {
   change_base: { fmt: fmtD, signed: true },
   change_prev: { fmt: fmtD, signed: true },
-  headcount: { fmt: fmtN, signed: false },
-  intl_share: { fmt: fmtP, signed: false },
+  // headcount: { fmt: fmtN, signed: false }, // Actual Headcount taken off the Ranking page (2026-12-08, user request)
+  // intl_share: { fmt: fmtP, signed: false }, // taken off the Ranking page for now (2026-12-08, user request); old links fall back to Since 2012-13
 };
-const METRIC_NAMES = { change_base: 'Growth since 2012-13', change_prev: 'Change from previous year', headcount: 'Headcount', intl_share: 'International share' };
-dash.draw('sel-metric', (el) => { el.textContent = METRIC_NAMES[METRICS[P().metric] ? P().metric : 'change_base']; });
+const METRIC_NAMES = { change_base: 'Growth since 2012-13', change_prev: 'Change from previous year', headcount: 'Actual headcount', intl_share: 'International share' };
+// % change | Change in heads on the ranking charts (runit, 2026-12-08, user request); only the two change measures use it.
+const rkMetric = (p) => (METRICS[p.metric] ? p.metric : 'change_base');
+const rkHeads = (p) => p.runit === 'heads' && rkMetric(p).startsWith('change_');
+const HEADS_NAMES = { change_base: 'Change in heads since 2012-13', change_prev: 'Change in heads from previous year' };
+// (institution, year) -> heads change since 2012-13 or from the year before, for the selected field and level.
+function rkHeadsFn(p) {
+  const f = rkMetric(p);
+  const rows = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level);
+  const years = [...new Set(rows.map((r) => r.year))].sort(d3.ascending);
+  const hc = new Map(rows.map((r) => [`${r.institution}|${r.year}`, r.headcount]));
+  return (inst, y) => {
+    const i = years.indexOf(y);
+    if (i < 1) return null;
+    const ref = f === 'change_prev' ? years[i - 1] : years[0];
+    const a = hc.get(`${inst}|${y}`), b = hc.get(`${inst}|${ref}`);
+    return a == null || b == null ? null : a - b;
+  };
+}
+dash.draw('sel-metric', (el) => {
+  const p = P();
+  document.querySelectorAll('.ux .ux-runittab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.runit === (p.runit === 'heads' ? 'heads' : 'pct'))));
+  el.textContent = rkHeads(p) ? HEADS_NAMES[rkMetric(p)] : METRIC_NAMES[rkMetric(p)];
+});
 dash.draw('rank-bars', (el) => {
   if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
   const p = P();
-  const m = METRICS[p.metric] ?? METRICS.change_base;
-  const f = METRICS[p.metric] ? p.metric : 'change_base';
+  const f = rkMetric(p);
+  const hOn = rkHeads(p), hc = hOn ? rkHeadsFn(p) : null;
+  const m = hOn ? { fmt: fmtHeadsChange, signed: true } : METRICS[f];
+  const val = (r) => (hOn ? hc(r.institution, r.year) : r[f]);
   const pool = new Set([FOCUS, ...membersOf(p.group)]);
   const rows = dash.data('totals').data
-    .filter((r) => r.field === fieldOf(p) && r.level === p.level && r.year === p.year && pool.has(r.institution) && r[f] != null)
-    .map((r) => ({ name: r.institution, v: r[f], kind: r.institution === FOCUS ? 'york' : 'peer' }));
+    .filter((r) => r.field === fieldOf(p) && r.level === p.level && r.year === p.year && pool.has(r.institution) && val(r) != null)
+    .map((r) => ({ name: r.institution, v: val(r), kind: r.institution === FOCUS ? 'york' : 'peer' }));
   const comb = byKeyRow(dash.data('group_totals').data).get(groupKey(p));
-  if (comb && comb[f] != null && f !== 'headcount') rows.push({ name: 'Peers combined', v: comb[f], kind: 'comb' });
+  if (hOn) {
+    // The peers' combined heads change would dwarf every bar, so show their average per university.
+    const years = [...new Set(dash.data('totals').data.map((r) => r.year))].sort(d3.ascending);
+    const i = years.indexOf(p.year);
+    const ref = i < 1 ? null : f === 'change_prev' ? years[i - 1] : years[0];
+    const old = ref && byKeyRow(dash.data('group_totals').data).get(groupKey({ ...p, year: ref }));
+    if (comb?.headcount != null && old?.headcount != null) {
+      rows.push({ name: 'Peers average', v: Math.round((comb.headcount - old.headcount) / Math.max(1, membersOf(p.group).length)), kind: 'comb' });
+    }
+  } else if (comb && comb[f] != null && f !== 'headcount') rows.push({ name: 'Peers combined', v: comb[f], kind: 'comb' });
   rows.sort((a, b) => b.v - a.v);
   const W = Math.max(260, el.clientWidth), rowH = 30, H = Math.max(rowH, rows.length * rowH) + 4;
   const { svg, tip } = svgIn(el, W, H);
@@ -3262,6 +3453,121 @@ dash.draw('rank-bars', (el) => {
         ...(r.kind === 'comb' ? [] : [{ name: 'Rank', value: `${place} of ${rows.filter((d) => d.kind !== 'comb').length}` }]),
       ]);
     })
+    .on('mouseleave', () => { tip.hidden = true; });
+});
+
+// Ranking: change each year as vertical bars, York beside the peers (2026-12-08, user request). Two radios:
+// rcbase = since 2012-13 | from the previous year, rcunit = % change | change in heads. For % the peers bar is the
+// peers combined; for heads it is the peers' average per university (combined change ÷ members), since the
+// combined heads would dwarf York's bar.
+// Since 2012-13 | from the previous year and % | heads come from the page's controls at the top (the metric buttons and
+// runit; 2026-12-08, user request: no second set of radios on the card). With Headcount picked it shows since 2012-13.
+const rcBase = (p) => (p.metric === 'change_prev' ? 'prev' : 'base');
+const rcUnit = (p) => (p.runit === 'heads' ? 'heads' : 'pct');
+const rcSeries = (p) => {
+  const fld = fieldOf(p);
+  const members = membersOf(p.group);
+  const heads = new Map(); // institution -> year -> heads
+  dash.data('totals').data.forEach((r) => {
+    if (r.field !== fld || r.level !== p.level || r.headcount == null) return;
+    if (!heads.has(r.institution)) heads.set(r.institution, new Map());
+    heads.get(r.institution).set(r.year, r.headcount);
+  });
+  const gt = byKeyRow(dash.data('group_totals').data);
+  const comb = (y) => gt.get(`${p.group}|${fld}|${p.level}|${y}`)?.headcount ?? null;
+  const years = [...new Set(dash.data('totals').data.map((r) => r.year))].sort().filter((y) => y <= p.year);
+  const base = rcBase(p), heads_ = rcUnit(p) === 'heads';
+  const chg = (cur, ref) => (cur == null || ref == null ? null : heads_ ? cur - ref : ref > 0 ? cur / ref - 1 : null);
+  const out = [];
+  years.forEach((y, i) => {
+    if (i === 0) return; // 2012-13 has no change either way
+    const refY = base === 'prev' ? years[i - 1] : years[0];
+    const val = (inst) => chg(heads.get(inst)?.get(y), heads.get(inst)?.get(refY));
+    let peer = chg(comb(y), comb(refY));
+    if (peer != null && heads_) peer = Math.round(peer / Math.max(1, members.length));
+    const ranks = [FOCUS, ...members].map((n) => ({ n, v: val(n) })).filter((d) => d.v != null).sort((a, b) => b.v - a.v);
+    out.push({ year: y, ref: refY, york: val(FOCUS), peer, rank: ranks.findIndex((d) => d.n === FOCUS) + 1, of: ranks.length, all: new Map(ranks.map((d) => [d.n, d.v])) });
+  });
+  return out;
+};
+const rcAll = (p) => p.rcall === 'yes';
+const rcPeerName = (p) => (rcUnit(p) === 'heads' ? 'Peers average (per university)' : 'Peers combined');
+// Bars in a year: York, the peers, then (Show each university) every member, A-Z so each keeps its colour.
+const rcKeys = (p) => ['york', 'peer', ...(rcAll(p) ? membersOf(p.group).filter((n) => n !== FOCUS).sort(d3.ascending) : [])];
+const rcColors = (el, p) => {
+  const c = ovColors(el, [FOCUS, ...membersOf(p.group)]);
+  return (k) => (k === 'york' ? dash.colors[0] : k === 'peer' ? (p.rview === '3d' ? MUTED : dash.colors[1]) : c.get(k));
+};
+dash.draw('rc-legend', (el) => {
+  const p = P();
+  const col = rcColors(el, p);
+  el.replaceChildren(...rcKeys(p).map((k) => {
+    const s = document.createElement('span');
+    s.className = 'ux-key';
+    const sw = document.createElement('i');
+    sw.className = 'ux-sw';
+    sw.style.background = col(k);
+    s.append(sw, k === 'york' ? 'York' : k === 'peer' ? rcPeerName(p) : k);
+    return s;
+  }));
+});
+dash.draw('rc-note', (el) => {
+  const p = P();
+  document.querySelectorAll('.ux .ux-rcall input').forEach((c) => { c.checked = rcAll(p); });
+  const from = rcBase(p) === 'prev' ? 'from the year before' : 'since 2012-13';
+  const peer = rcUnit(p) === 'heads' ? 'the peers’ average change per university' : 'the peers combined';
+  el.textContent = p.rview === '3d'
+    ? `Each year to the Year filter, change ${from}, for the selected study level and filter; set by the buttons at the top of the page. The grey bars are ${peer}. Drag the chart or use the arrow keys to rotate it; hover a bar for its figures (York’s bars give its rank in the group).`
+    : `Each year to the Year filter, change ${from}, for the selected study level and filter; set by the buttons at the top of the page. The blue bar is ${peer}. Hover a year for York’s rank in the group.`;
+});
+dash.draw('rank-change', (el) => {
+  if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
+  const p = P();
+  const rows = rcSeries(p);
+  const heads = rcUnit(p) === 'heads';
+  const fmt = heads ? fmtHeadsChange : (v) => d3.format('+.1%')(v);
+  if (p.rview === '3d') return rc3d(el, p, rows, heads, fmt);
+  const W = Math.max(320, el.clientWidth), H = 340, top = 22, bottom = 30;
+  const { svg, tip } = svgIn(el, W, H);
+  if (!rows.length) { svg.append('text').attr('class', 'ux-tick').attr('x', 8).attr('y', 24).text('No change to show: pick a year after 2012-13.'); return; }
+  const keys = rcKeys(p), col = rcColors(el, p);
+  const v = (r, k) => (k === 'york' ? r.york : k === 'peer' ? r.peer : r.all.get(k) ?? null);
+  const vals = rows.flatMap((r) => keys.map((k) => v(r, k))).filter((d) => d != null);
+  const lo = Math.min(0, d3.min(vals)), hi = Math.max(0, d3.max(vals)), pad = (hi - lo) * 0.08; // room for the value labels
+  const y = d3.scaleLinear([lo < 0 ? lo - pad : 0, hi > 0 ? hi + pad : 0], [H - bottom, top]).nice();
+  const tickFmt = heads ? d3.format('+,~s') : d3.format('+.0%');
+  const left = measure(svg, y.ticks(6).map(tickFmt)) + 14;
+  const x0 = d3.scaleBand(rows.map((r) => r.year), [left, W - 6]).paddingInner(keys.length > 2 ? 0.14 : 0.22).paddingOuter(0.1);
+  const x1 = d3.scaleBand(keys, [0, x0.bandwidth()]).padding(keys.length > 2 ? 0.04 : 0.06);
+  const grid = svg.append('g');
+  y.ticks(6).forEach((t) => {
+    grid.append('line').attr('class', 'ux-grid-line').attr('x1', left).attr('x2', W - 6).attr('y1', y(t)).attr('y2', y(t));
+    grid.append('text').attr('class', 'ux-tick').attr('x', left - 6).attr('y', y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(t === 0 ? '0' : tickFmt(t));
+  });
+  const xt = svg.append('g').attr('class', 'ux-tick');
+  const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - left) / 52)));
+  rows.forEach((r, i) => {
+    if (i % every && i !== rows.length - 1) return;
+    xt.append('text').attr('x', x0(r.year) + x0.bandwidth() / 2).attr('y', H - 10).attr('text-anchor', 'middle').attr('class', r.year === p.year ? 'is-on' : null).text(shortYear(r.year));
+  });
+  const showVals = x1.bandwidth() >= 30;
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x0(r.year)},0)`);
+  keys.forEach((k) => {
+    const has = (r) => v(r, k) != null;
+    g.filter(has).append('rect').attr('x', x1(k)).attr('width', x1.bandwidth()).attr('rx', x1.bandwidth() > 6 ? 2 : 0).style('fill', col(k))
+      .attr('y', (r) => y(Math.max(0, v(r, k)))).attr('height', (r) => Math.max(1, Math.abs(y(v(r, k)) - y(0))));
+    if (showVals) g.filter(has).append('text').attr('class', 'ux-tick').attr('text-anchor', 'middle')
+      .attr('x', x1(k) + x1.bandwidth() / 2).attr('y', (r) => (v(r, k) < 0 ? y(v(r, k)) + 12 : y(v(r, k)) - 4)).text((r) => fmt(v(r, k)));
+  });
+  svg.append('line').attr('class', 'ux-axis-line').attr('x1', left).attr('x2', W - 6).attr('y1', y(0)).attr('y2', y(0));
+  g.append('rect').attr('x', 0).attr('width', x0.bandwidth()).attr('y', top).attr('height', H - top - bottom).style('fill', 'transparent')
+    .on('mousemove', (e, r) => showTip(el, tip, e, `${shortYear(r.year)} vs ${shortYear(r.ref)}`, [
+      { name: 'York', value: r.york == null ? '—' : fmt(r.york), color: dash.colors[0] },
+      { name: heads ? 'Peers average' : 'Peers combined', value: r.peer == null ? '—' : fmt(r.peer), color: dash.colors[1] },
+      ...(r.rank ? [{ name: 'York’s rank', value: `${r.rank} of ${r.of}` }] : []),
+      ...keys.slice(2).map((k) => ({ k, v: v(r, k) })).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity))
+        .map((d) => ({ name: d.k, value: d.v == null ? '—' : fmt(d.v), color: col(d.k) })),
+    ]))
     .on('mouseleave', () => { tip.hidden = true; });
 });
 
@@ -3665,8 +3971,11 @@ function draw3d(el) {
   if (!gate(el, ['totals', 'peer_groups'], true)) return;
   const st = el._3d && el.contains(el._3d.canvas) ? el._3d : build3d(el, VIEW3D, DEFAULT3D, (y) => { from3d = y; draw3d(el); });
   const p = P();
-  const f = METRICS[p.metric] ? p.metric : 'change_base';
-  const all = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level);
+  const f = rkMetric(p);
+  const hOn = rkHeads(p), hc = hOn ? rkHeadsFn(p) : null;
+  const all = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level)
+    .map((r) => (hOn ? { ...r, [f]: hc(r.institution, r.year) } : r));
+  const mName = hOn ? HEADS_NAMES[f] : METRIC_NAMES[f], mFmt = hOn ? fmtHeadsChange : METRICS[f].fmt;
   const allYears = [...new Set(all.map((r) => r.year))].sort(d3.ascending).filter((y) => y <= p.year);
   st.from.replaceChildren(...allYears.map((y) => new Option(shortYear(y), y)));
   if (!allYears.includes(from3d)) from3d = allYears[0] ?? FIRST;
@@ -3685,11 +3994,11 @@ function draw3d(el) {
   const firstOf = new Map();
   for (const b of bars) if (!firstOf.has(b.name) || b.year < firstOf.get(b.name).year) firstOf.set(b.name, b);
   for (const b of bars) b.first = firstOf.get(b.name);
-  st.canvas.setAttribute('aria-label', `3D bar chart of ${METRIC_NAMES[f].toLowerCase()} for ${insts.join(', ')}, ${shortYear(years[0] ?? p.year)} to ${shortYear(p.year)}. Drag or use the arrow keys to rotate.`);
+  st.canvas.setAttribute('aria-label', `3D bar chart of ${mName.toLowerCase()} for ${insts.join(', ')}, ${shortYear(years[0] ?? p.year)} to ${shortYear(p.year)}. Drag or use the arrow keys to rotate.`);
   st.tipFor = (bar, color) => ({
     head: `${bar.name} · ${shortYear(bar.year)}`,
     lines: [
-      { name: METRIC_NAMES[f], value: METRICS[f].fmt(bar.v), color },
+      { name: mName, value: mFmt(bar.v), color },
       { name: 'Rank that year', value: `${bar.rank} of ${bar.of}` },
       ...(f !== 'headcount' ? [{ name: 'Headcount', value: fmtN(bar.n) }] : []),
       ...(f === 'headcount' && bar.first && bar.first.year !== bar.year
@@ -3697,12 +4006,12 @@ function draw3d(el) {
     ],
   });
   scene3d(el, st, {
-    bars, insts, years, heads: f === 'headcount',
+    bars, insts, years, heads: f === 'headcount' || hOn,
     emptyMsg: f === 'intl_share' ? 'International share is only available for all students.' : 'No figures for this measure and selection.',
   });
 }
 // Paints bars {name, v, i, j} on the institution (i) and year (j) axes. years: null leaves the year axis unlabelled.
-function scene3d(el, st, { bars, insts, years, heads, emptyMsg, slantNames }) {
+function scene3d(el, st, { bars, insts, years, heads, emptyMsg, slantNames, pairs }) {
   const view = st.view;
   // The height scale runs from the lowest value (or 0) to the highest (or 0); bars rise or fall from the 0 level.
   let lo = Math.min(0, d3.min(bars, (b) => b.v) ?? 0), hi = Math.max(0, d3.max(bars, (b) => b.v) ?? 0);
@@ -3752,11 +4061,18 @@ function scene3d(el, st, { bars, insts, years, heads, emptyMsg, slantNames }) {
     // a little lighter in dark mode.
     const dark = fg[0] + fg[1] + fg[2] > 380;
     // Colours follow the names (alphabetical), so a university keeps its colour when the measure or order changes.
-    const others = insts.filter((n) => n !== FOCUS && n !== 'Peers').sort(d3.ascending);
-    const colorOf = new Map([[FOCUS, york], ['Peers', muted], ...others.map((n, i) => {
+    // pairs (Both on the growth tab): rows are 'Name (D)' and 'Name (I)'; I is the same colour, lighter.
+    const baseOf = (n) => (pairs ? n.replace(/ \((D|I)\)$/, '') : n);
+    const others = [...new Set(insts.map(baseOf))].filter((n) => n !== FOCUS && n !== 'Peers').sort(d3.ascending);
+    const baseColor = new Map([[FOCUS, york], ['Peers', muted], ...others.map((n, i) => {
       const c = d3.hcl(95 + (i * 255) / Math.max(1, others.length - (others.length > 1 ? 1 : 0)), 52, dark ? 70 : 58).rgb();
       return [n, [c.r, c.g, c.b]];
     })]);
+    const pane = rgbOf(el, 'var(--color-panel)');
+    const colorOf = !pairs ? baseColor : new Map(insts.map((n) => {
+      const c = baseColor.get(baseOf(n));
+      return [n, n.endsWith(' (I)') ? c.map((v, k) => v + (pane[k] - v) * 0.5) : c];
+    }));
     st.colorOf = colorOf;
     const font = getComputedStyle(el).fontFamily;
     const poly = (pts, fill, stroke) => {
@@ -3801,10 +4117,13 @@ function scene3d(el, st, { bars, insts, years, heads, emptyMsg, slantNames }) {
     // slantNames: names that wouldn't fit side by side on one row are drawn at an angle instead.
     ctx.font = `600 12px ${font}`;
     const slot = nI > 1 ? Math.abs(proj(1.5, 0, nearZ)[0] - proj(0.5, 0, nearZ)[0]) : Infinity;
-    const slant = slantNames && d3.max(insts, (n) => ctx.measureText(n).width) > slot - 6;
-    insts.forEach((name, i) => {
-      const a = proj(i + 0.5, 0, nearZ), b = proj(i + 0.5, 0, nearZ + (nearZ === 0 ? -0.9 : 0.9));
-      ctx.fillStyle = shade(colorOf.get(name), dark ? 1 : 0.85);
+    const slant = slantNames && d3.max(insts, (n) => ctx.measureText(pairs ? baseOf(n) : n).width) > (pairs ? 2 * slot : slot) - 6;
+    insts.forEach((row, i) => {
+      // pairs: one label per university, centred under its D and I rows.
+      if (pairs && row.endsWith(' (I)')) return;
+      const name = pairs ? baseOf(row) : row, at = pairs ? i + 1 : i + 0.5;
+      const a = proj(at, 0, nearZ), b = proj(at, 0, nearZ + (nearZ === 0 ? -0.9 : 0.9));
+      ctx.fillStyle = shade(colorOf.get(row), dark ? 1 : 0.85);
       ctx.font = `${name === FOCUS ? '600 ' : ''}12px ${font}`;
       if (slant) {
         ctx.save();
@@ -3867,6 +4186,33 @@ function scene3d(el, st, { bars, insts, years, heads, emptyMsg, slantNames }) {
   st.paint();
 }
 dash.draw('bars3d', draw3d);
+
+// Growth Ranking, Change each year card in 3D (2026-12-08, user request: follows the page's 2D / 3D tabs).
+// Rows: York, the peers (combined for %, average per university for heads), then each member with Show each university.
+const RC_VIEW3D = { yaw: -0.62, pitch: 0.5 };
+const RC_START3D = { ...RC_VIEW3D };
+function rc3d(el, p, rows, heads, fmt) {
+  const st = el._3d && el.contains(el._3d.canvas) ? el._3d : build3d(el, RC_VIEW3D, RC_START3D);
+  const keys = rcKeys(p);
+  const nameOf = (k) => (k === 'york' ? FOCUS : k === 'peer' ? 'Peers' : k);
+  const v = (r, k) => (k === 'york' ? r.york : k === 'peer' ? r.peer : r.all.get(k) ?? null);
+  const years = rows.map((r) => r.year);
+  const insts = keys.map(nameOf);
+  const bars = [];
+  rows.forEach((r, j) => keys.forEach((k, i) => {
+    const val = v(r, k);
+    if (val != null) bars.push({ name: nameOf(k), year: r.year, ref: r.ref, v: val, i, j, r });
+  }));
+  st.canvas.setAttribute('aria-label', `3D bar chart of the change each year for ${insts.join(', ')}. Drag or use the arrow keys to rotate.`);
+  st.tipFor = (bar, color) => ({
+    head: `${bar.name === 'Peers' ? rcPeerName(p) : bar.name} · ${shortYear(bar.year)} vs ${shortYear(bar.ref)}`,
+    lines: [
+      { name: heads ? 'Change in heads' : 'Change', value: fmt(bar.v), color },
+      ...(bar.name === FOCUS && bar.r.rank ? [{ name: 'York’s rank', value: `${bar.r.rank} of ${bar.r.of}` }] : []),
+    ],
+  });
+  scene3d(el, st, { bars, insts, years, heads, slantNames: keys.length > 2, emptyMsg: 'No change to show: pick a year after 2012-13.' });
+}
 
 // Overview tabs: the number picked beside the chart, universities (in the table's order, so sorting the table reorders
 // them) by year (2012-13 to the selected year). Initial Heads doesn't change by year, so it has one year.
@@ -3951,6 +4297,8 @@ const ovStrong = (n) => n === FOCUS || OV_BOLD.has(n);
 dash.draw('ov-3d', (el) => {
   if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
   const p = P();
+  if (el.dataset.field === 'dom_growth' && stuBoth(p)) return ovBoth(el, p, ovView(p));
+  el._bothParts = null;
   const s = ovSeries(ovKey(el.dataset.field, p), p);
   const view = ovView(p);
   if (view === 'bar') return ovBars(el, s);
@@ -3962,6 +4310,47 @@ dash.draw('ov-3d', (el) => {
   ({ heat: ovHeat, bump: ovBump, small: ovSmall })[view](el, s);
 });
 
+// Both: the domestic and international growth series in the table's order (bothRows). Never plotted together: each
+// view is drawn twice, domestic above international, each on its own scale (user, 2026-12-08).
+function ovBoth(el, p, view) {
+  const order = bothRows(p).rows.map((r) => r.institution);
+  const prep = (f) => {
+    const s = ovSeries(f, p);
+    const ins = [...order.filter((n) => s.insts.includes(n)), ...s.insts.filter((n) => !order.includes(n))];
+    s.bars.forEach((b) => { b.i = ins.indexOf(b.name); });
+    s.insts = ins;
+    return s;
+  };
+  const sD = prep('dom_growth'), sI = prep('intl_growth');
+  el._3d = null;
+  if (!sD.bars.length && !sI.bars.length) return ovMsg(el, sD.emptyMsg);
+  if (view !== 'heat' && view !== 'bar' && Math.max(sD.years.length, sI.years.length) < 2) {
+    return ovMsg(el, `${sD.name} has one year only, so there's nothing to follow over time. Pick another number in Chart shows, or the Heatmap or 3D bars.`);
+  }
+  // Keep the 3D charts' rotation across redraws: reuse the two parts when they're already there.
+  let parts = el._bothParts;
+  if (!parts || !el.contains(parts[0].wrap)) {
+    parts = [['dom_growth', 'Domestic students'], ['intl_growth', 'International students']].map(([f, title]) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'ux-both-part';
+      const h = document.createElement('p');
+      h.className = 'ux-both-h';
+      h.textContent = title;
+      const c = document.createElement('div');
+      c.className = 'ux-both-chart';
+      c.dataset.field = f;
+      wrap.append(h, c);
+      return { wrap, c };
+    });
+    el.replaceChildren(...parts.map((d) => d.wrap));
+    el._bothParts = parts;
+  }
+  const fn = { heat: ovHeat, bump: ovBump, small: ovSmall, bar: ovBars }[view];
+  [[parts[0].c, sD], [parts[1].c, sI]].forEach(([c, s]) => {
+    if (view !== 'bar') c._3d = null;
+    if (s.bars.length) fn(c, s); else ovMsg(c, s.emptyMsg);
+  });
+}
 function ovBars(el, s) {
   const st = el._3d && el.contains(el._3d.canvas) ? el._3d : build3d(el, OV_VIEW3D, OV_START3D);
   st.canvas.setAttribute('aria-label', `3D bar chart of ${s.name} for ${s.insts.join(', ')}, ${shortYear(s.years[0] ?? FIRST)} to ${shortYear(s.years.at(-1) ?? FIRST)}. Drag or use the arrow keys to rotate.`);
@@ -4102,7 +4491,7 @@ function ovBump(el, s) {
 
 // Small multiples: one small line chart per university on a shared scale, with York's line dashed grey behind each
 // for reference. Each panel's heading gives the latest figure.
-function ovSmall(el, s) {
+function ovSmall(el, s, s2) {
   const W = Math.max(320, el.clientWidth);
   const cols = Math.max(1, Math.min(4, Math.floor(W / 190)));
   const pw = W / cols, ph = 150, gap = 16;
@@ -4111,17 +4500,19 @@ function ovSmall(el, s) {
   const { svg, tip } = svgIn(el, W, H);
   svg.attr('role', 'img').attr('aria-label', `Small charts of ${s.name}, one per university, ${shortYear(s.years[0])} to ${shortYear(s.years.at(-1))}.`);
   const colors = ovColors(el, s.insts);
-  let [lo, hi] = d3.extent(s.bars, (b) => b.v);
+  let [lo, hi] = d3.extent([...s.bars, ...(s2?.bars ?? [])], (b) => b.v);
   if (s.signed || s.heads) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
-  const innerL = 48, innerT = 22, innerB = 40; // 48: the axis labels clear York's frame
+  const innerL = 48, innerT = s2 ? 34 : 22, innerB = 40; // 48: the axis labels clear York's frame; Both has a second heading line
   const x = d3.scalePoint(s.years, [innerL, pw - gap]);
   const y = d3.scaleLinear([lo, hi || 1], [ph - innerB, innerT]).nice(3);
+  if (s2) y.domain([Math.min(lo, 0), y.domain()[1]]); // Both: keep the top round but don't stretch a small fall to −200%
   const tf = s.heads ? (v) => compact.format(v) : d3.format(hi - lo < 0.1 ? '.1%' : '.0%');
   const yorkPts = s.bars.filter((b) => b.name === FOCUS);
   const line = d3.line().x((b) => x(b.year)).y((b) => y(b.v));
   s.insts.forEach((n, k) => {
     const g = svg.append('g').attr('transform', `translate(${(k % cols) * pw},${Math.floor(k / cols) * ph + padT})`);
     const pts = s.bars.filter((b) => b.name === n);
+    const pts2 = s2 ? s2.bars.filter((b) => b.name === n) : [];
     // York's chart always has a frame in its colour, so it stands out wherever the sort puts it.
     if (n === FOCUS) {
       g.append('rect').attr('class', 'ux-small-york').attr('x', 1).attr('y', 1 - padT).attr('width', pw - gap / 2 - 2).attr('height', ph - 9)
@@ -4129,8 +4520,17 @@ function ovSmall(el, s) {
     }
     const last = pts.at(-1);
     g.append('text').attr('x', innerL).attr('y', 12).attr('font-size', 12).attr('fill', colors.get(n))
-      .attr('font-weight', ovStrong(n) ? 600 : 500).text(fit(svg, n, pw - gap - innerL - 52)).append('title').text(n);
-    if (last) {
+      .attr('font-weight', ovStrong(n) ? 600 : 500).text(fit(svg, n, pw - gap - innerL - (s2 ? 0 : 52))).append('title').text(n);
+    if (s2) {
+      // Both: the latest domestic / international figures.
+      const t = g.append('text').attr('x', innerL).attr('y', 26).attr('font-size', 11.5);
+      t.append('tspan').attr('fill', 'var(--color-fg-muted)').text('Dom. ');
+      const sh = d3.format('+.0%');
+      [[last, ''], [pts2.at(-1), ' / ']].forEach(([b, sep]) => {
+        if (sep) t.append('tspan').attr('fill', 'var(--color-fg-muted)').text(' · Intl ');
+        t.append('tspan').attr('fill', !b ? 'var(--color-fg-muted)' : b.v < 0 ? 'var(--color-bad)' : 'var(--color-ok)').text(b ? sh(b.v) : '—');
+      });
+    } else if (last) {
       g.append('text').attr('x', pw - gap).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 12)
         .attr('fill', s.signed ? (last.v < 0 ? 'var(--color-bad)' : 'var(--color-ok)') : 'var(--color-fg)').text(s.fmt(last.v));
     }
@@ -4142,19 +4542,30 @@ function ovSmall(el, s) {
     });
     ax.append('text').attr('x', innerL).attr('y', ph - 24).text(shortYear(s.years[0]));
     ax.append('text').attr('x', pw - gap).attr('y', ph - 24).attr('text-anchor', 'end').text(shortYear(s.years.at(-1)));
-    if (n !== FOCUS && yorkPts.length) {
+    if (!s2 && n !== FOCUS && yorkPts.length) {
       g.append('path').attr('d', line(yorkPts)).attr('fill', 'none').attr('stroke', 'var(--color-fg-muted)')
         .attr('stroke-opacity', 0.55).attr('stroke-width', 1.5).attr('stroke-dasharray', '3 2');
     }
     g.append('path').attr('d', line(pts)).attr('fill', 'none').attr('stroke', colors.get(n)).attr('stroke-width', n === FOCUS ? 2.6 : 2);
+    if (pts2.length) g.append('path').attr('d', line(pts2)).attr('fill', 'none').attr('stroke', colors.get(n)).attr('stroke-width', 1.8).attr('stroke-dasharray', '4 3');
     const dot = g.append('circle').attr('r', 3.5).attr('fill', colors.get(n)).attr('visibility', 'hidden');
     g.append('rect').attr('x', innerL).attr('y', innerT).attr('width', pw - gap - innerL).attr('height', ph - innerB - innerT)
       .attr('fill', 'transparent')
       .on('pointermove', (e) => {
         const [mx] = d3.pointer(e, g.node());
-        const b = d3.least(pts, (q) => Math.abs(x(q.year) - mx));
+        const b = d3.least(pts.length ? pts : pts2, (q) => Math.abs(x(q.year) - mx));
         if (!b) return;
         dot.attr('cx', x(b.year)).attr('cy', y(b.v)).attr('visibility', 'visible');
+        if (s2) {
+          const d = pts.find((q) => q.year === b.year), i = pts2.find((q) => q.year === b.year);
+          showTip(el, tip, e, `${n} · ${shortYear(b.year)}`, [
+            { name: 'Domestic growth', value: d ? fmtD(d.v) : '—', color: colors.get(n) },
+            ...(d?.rank ? [{ name: 'Domestic rank', value: `${d.rank} of ${d.of}` }] : []),
+            { name: 'International growth', value: i ? fmtD(i.v) : '—', color: colors.get(n) },
+            ...(i?.rank ? [{ name: 'International rank', value: `${i.rank} of ${i.of}` }] : []),
+          ]);
+          return;
+        }
         const yb = yorkPts.find((q) => q.year === b.year);
         showTip(el, tip, e, `${n} · ${shortYear(b.year)}`, [...s.tipLines(b, colors.get(n)),
           ...(n !== FOCUS && yb ? [{ name: 'York (dashed)', value: s.fmt(yb.v), color: colors.get(FOCUS) }] : [])]);
@@ -4543,6 +4954,11 @@ dash.draw('ov-3d-title', (el) => {
   const col = ov3Col(p, f);
   p = ovP(f, p);
   const span = p.year === FIRST ? shortYear(FIRST) : `${shortYear(FIRST)} to ${shortYear(p.year)}`;
+  if (el.dataset.field === 'dom_growth' && stuBoth(p)) {
+    const what = col === 'value' ? 'growth' : ovColName(f, col).toLowerCase();
+    el.textContent = `Domestic and international ${what} by university and year, ${col === 'from' ? shortYear(FIRST) : span}`;
+    return;
+  }
   el.textContent = `${ovColName(f, col)} by university and year, ${col === 'from' ? shortYear(FIRST) : span}`;
 });
 

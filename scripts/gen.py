@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart"}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart", "rcall": "no", "rorder": "chart", "runit": "pct"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -209,7 +209,8 @@ GRAD_CTL = ('\n          <p class="ux-note ux-no-grad" hidden>Only available for
 
 STU_CTL = ('\n          <div class="ux-stu" role="radiogroup" aria-label="Students">'
            '<label class="ux-gtoggle"><input type="radio" name="stu-{n}" value="dom" checked> Domestic</label>'
-           '<label class="ux-gtoggle"><input type="radio" name="stu-{n}" value="intl"> International</label></div>'
+           '<label class="ux-gtoggle"><input type="radio" name="stu-{n}" value="intl"> International</label>'
+           '<label class="ux-gtoggle"><input type="radio" name="stu-{n}" value="both"> Both</label></div>'
            '\n          <p class="ux-note ux-no-intl" hidden>Only available for all students. Clear the filters to see it.</p>'
            '\n          <p class="ux-note ux-first-year" hidden>Growth starts in 2013-14. Pick a later year to see it.</p>')
 
@@ -245,7 +246,7 @@ PEERS_NOTE = " Peers is shown only for the % column, because its heads are the w
 ov_details = (ov_detail("headcount", "Headcount", "Share of Students", "")
               + ov_detail("grad_share", "Graduate share", "Grad Share", " Heads count graduate students only." + PEERS_NOTE)
               + ov_detail("intl_share", "International share", "Intl Share", " Heads count international students only." + PEERS_NOTE)
-              + ov_detail("dom_growth", "Domestic vs international growth", "Growth Rate", " Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column."))
+              + ov_detail("dom_growth", "Domestic vs international growth", "Growth Rate", " Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.<span class=\"ux-stu-both\" hidden> With Both, each chart is drawn twice: domestic above international, each on its own scale.</span>"))
 
 # Advanced pages live outside this repo's published code (advanced/src, git-ignored); here they're placeholders.
 adv_nav, adv_sections = "@@ADV_NAV@@", "@@ADV_SECTIONS@@"
@@ -259,7 +260,7 @@ html = f"""<meta name="dash-one-writer">
     <p class="ux-nav-h">York overall</p>
     <button class="ux-navlink" type="button" data-page="overview">Overview</button>
     <button class="ux-navlink" type="button" data-page="growth">Growth since 2012-13</button>
-    <button class="ux-navlink" type="button" data-page="ranking">Ranking</button>
+    <button class="ux-navlink" type="button" data-page="ranking">Growth Ranking</button>
     <button class="ux-navlink" type="button" data-page="institutions">Institutions</button>
 {adv_nav}    <button class="ux-navlink" type="button" data-page="forecast">Forecast</button>
     <p class="ux-nav-h ux-nav-breakdowns">Breakdowns</p>
@@ -379,11 +380,11 @@ html = f"""<meta name="dash-one-writer">
           <div class="ux-fpcol"><p class="ux-fp-h">2. Program</p><div class="ux-glist ux-fplist" data-draw="fp-progs" data-source="totals cip peer_groups" role="listbox" aria-label="Detailed programs"></div></div>
           <div class="ux-fpcol ux-fpmain">
             <div class="ux-fpblock ux-fpblock-chart">
-              <div class="ux-ghead"><p class="ux-fp-h" data-draw="fp-title" data-source="totals cip peer_groups"></p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+              <div class="ux-ghead"><p class="ux-fp-h" data-draw="fp-title" data-source="totals cip peer_groups"></p><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="up" title="Move this block up">↑ Move up</button><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="down" title="Move this block down">↓ Move down</button></span></div>
               <div class="ux-chart ux-chart-big dash-skeleton" data-draw="fp-chart" data-source="totals cip peer_groups"></div>
             </div>
             <div class="ux-fpblock ux-fpblock-table">
-            <div class="ux-ghead"><p class="ux-fp-h">By university</p><button class="ux-btn ux-gswap ux-fpswap" type="button" title="Swap the chart and the table">⇅ Move up</button></div>
+            <div class="ux-ghead"><p class="ux-fp-h">By university</p><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="up" title="Move this block up">↑ Move up</button><button class="ux-btn ux-gswap ux-fpswap" type="button" data-dir="down" title="Move this block down">↓ Move down</button></span></div>
             <div class="ux-scroll ux-scroll-short"><table class="ux-table ux-fp-table"><thead><tr><th class="ux-fp-th">University</th><th class="ux-num ux-fp-th" data-fp-col="base">2012-13</th><th class="ux-num ux-fp-th" data-fp-col="end">Selected year</th><th class="ux-num ux-fp-th">Change</th><th class="ux-num ux-fp-th">Change %</th></tr></thead><tbody data-draw="fp-rank" data-source="totals cip peer_groups"></tbody></table></div>
             </div>
           </div>
@@ -397,23 +398,33 @@ html = f"""<meta name="dash-one-writer">
           <button class="ux-tab ux-rviewtab" data-rview="bars" aria-pressed="true">2D</button>
           <button class="ux-tab ux-rviewtab" data-rview="3d" aria-pressed="false">3D</button>
         </div>
-        <div class="ux-tabs" role="group" aria-label="Rank by">
+        <div class="ux-tabs ux-rgroup" role="group" aria-label="Change since">
           <button class="ux-tab ux-metric" data-metric="change_base" aria-pressed="false">Since 2012-13</button>
           <button class="ux-tab ux-metric" data-metric="change_prev" aria-pressed="false">Previous year</button>
-          <button class="ux-tab ux-metric" data-metric="headcount" aria-pressed="false">Headcount</button>
-          <button class="ux-tab ux-metric" data-metric="intl_share" aria-pressed="false">International share</button>
+        </div>
+        <div class="ux-tabs" role="group" aria-label="Show change as">
+          <button class="ux-tab ux-runittab" data-runit="pct" aria-pressed="true">% change</button>
+          <button class="ux-tab ux-runittab" data-runit="heads" aria-pressed="false" title="Change in heads" aria-label="Change in heads">Δ Heads</button>
         </div>
       </div>
-      <p class="ux-note ux-no-intl" hidden>International share is only available for all students; clear the filters to rank on it.</p>
       <div class="ux-card" id="rank-card" data-rview-panel="bars">
-        <h2>How York ranks against <span data-draw="sel-group">—</span>: <span data-draw="sel-metric">—</span></h2>
+        <div class="ux-ghead"><h2>How York ranks against <span data-draw="sel-group">—</span>: <span data-draw="sel-metric">—</span></h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
         <p class="ux-note">Selected year and study level. A › marks a bar cut short to keep the others readable.</p>
         <div class="ux-hbars dash-skeleton" data-draw="rank-bars" data-source="totals group_totals peer_groups"></div>
       </div>
       <div class="ux-card" id="rank3d-card" data-rview-panel="3d" hidden>
-        <h2><span data-draw="sel-metric">—</span> by year, in 3D</h2>
+        <div class="ux-ghead"><h2><span data-draw="sel-metric">—</span> by year, in 3D</h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
         <p class="ux-note">York and each member of <span data-draw="sel-group">—</span>, from the year you pick here to the Year filter, for the selected study level and filter. Drag the chart or use the arrow keys to rotate it; hover a bar for its figures and a dashed line at its height on the back walls. Bars rise from the 0 level, or drop below it for a fall. Bars further back start higher on the screen, so their tops can look taller than they are; compare them against the dashed line. Growth since 2012-13 starts in 2013-14. Each university has its own colour, matching its name; York is orange and in bold.</p>
         <div class="ux-3d-box dash-skeleton" data-draw="bars3d" data-source="totals peer_groups"></div>
+      </div>
+      <div class="ux-card" id="rankchg-card">
+        <div class="ux-ghead"><h2>Change each year: York and <span data-draw="sel-group">—</span></h2><span class="ux-gmoves"><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="up" title="Move this chart up">↑ Move up</button><button class="ux-btn ux-gswap ux-rcswap" type="button" data-dir="down" title="Move this chart down">↓ Move down</button></span></div>
+        <div class="ux-rc-controls">
+          <label class="ux-gtoggle ux-rcall"><input type="checkbox" name="rcall"> Show each university</label>
+        </div>
+        <p class="ux-note" data-draw="rc-note">—</p>
+        <div class="ux-vbars dash-skeleton" data-draw="rank-change" data-source="totals group_totals peer_groups"></div>
+        <div class="ux-legend-static" data-draw="rc-legend" data-source="peer_groups"></div>
       </div>
     </section>
 
