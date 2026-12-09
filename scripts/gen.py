@@ -243,7 +243,7 @@ def ov_detail(f, title, last, extra):
 
 
 PEERS_NOTE = " Peers is shown only for the % column, because its heads are the whole group’s total."
-ov_details = (ov_detail("headcount", "Headcount", "Share of Students", "")
+ov_details = (ov_detail("headcount", "Headcount", "Univ Share", "")
               + ov_detail("grad_share", "Graduate share", "Grad Share", " Heads count graduate students only." + PEERS_NOTE)
               + ov_detail("intl_share", "International share", "Intl Share", " Heads count international students only." + PEERS_NOTE)
               + ov_detail("dom_growth", "Domestic vs international growth", "Growth Rate", " Heads count domestic or international students, as picked. Peers is shown only for the Growth Rate column.<span class=\"ux-stu-both\" hidden> With Both, each chart is drawn twice: domestic above international, each on its own scale.</span>"))
@@ -316,14 +316,17 @@ html = f"""<meta name="dash-one-writer">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
               <thead><tr class="ux-colgroups">
                 <th></th>
-                <th class="ux-colgroup" colspan="3">For the selected year <span class="ux-colgroup-yr"></span></th>
-                <th class="ux-colgroup ux-colgroup-start" colspan="2">Since 2012-13</th>
+                <th class="ux-colgroup" colspan="5">For the selected year <span class="ux-colgroup-yr"></span></th>
+                <th class="ux-colgroup ux-colgroup-start" colspan="3">Since 2012-13</th>
               </tr><tr>
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
                 <th class="ux-num" data-glance="headcount" data-label="Headcount"><button class="ux-sort" data-sort="headcount">Headcount</button></th>
+                <th class="ux-num" data-glance="gap" data-label="Gap" title="The university’s headcount less York’s, in the selected year"><button class="ux-sort" data-sort="gap">Gap</button></th>
+                <th class="ux-num" data-glance="ushare" data-label="Univ share"><button class="ux-sort" data-sort="ushare">Univ share</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
-                <th class="ux-num ux-colgroup-start" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
+                <th class="ux-num ux-colgroup-start" data-glance="tgrowth" data-label="Total growth"><button class="ux-sort" data-sort="tgrowth">Total growth</button></th>
+                <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
                 <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
               </tr></thead>
               <tbody data-draw="glance-rows"></tbody>
@@ -331,7 +334,7 @@ html = f"""<meta name="dash-one-writer">
           </div>
         </div>
         <div class="ux-card" id="glance-trend-card" data-gcard="trend">
-          <div class="ux-ghead"><h2>Five measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
+          <div class="ux-ghead"><h2>Seven measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
           <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -544,6 +547,7 @@ def write_site(site, h, pages, prm, title):
 window.DASH_SOURCES = {json.dumps({i: f"data/{i}.csv" for i in ids})};
 window.DASH_PARAMS = {json.dumps(prm)};
 window.DASH_PAGES = {json.dumps(pages)};
+window.DASH_BASIC = {'true' if pages == BASIC_PAGES else 'false'};
 </script>
 <script src="dash.js"></script>
 </head>

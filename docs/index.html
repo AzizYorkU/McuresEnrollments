@@ -11,6 +11,7 @@
 window.DASH_SOURCES = {"status": "data/status.csv", "peer_groups": "data/peer_groups.csv", "medical": "data/medical.csv", "cip2": "data/cip2.csv", "cip": "data/cip.csv", "country": "data/country.csv", "age": "data/age.csv", "gender": "data/gender.csv", "tongue": "data/tongue.csv", "credential": "data/credential.csv", "studyyear": "data/studyyear.csv"};
 window.DASH_PARAMS = {"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart", "rcall": "no", "rorder": "chart", "runit": "pct"};
 window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
+window.DASH_BASIC = true;
 </script>
 <script src="dash.js"></script>
 </head>
@@ -463,14 +464,17 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
               <thead><tr class="ux-colgroups">
                 <th></th>
-                <th class="ux-colgroup" colspan="3">For the selected year <span class="ux-colgroup-yr"></span></th>
-                <th class="ux-colgroup ux-colgroup-start" colspan="2">Since 2012-13</th>
+                <th class="ux-colgroup" colspan="5">For the selected year <span class="ux-colgroup-yr"></span></th>
+                <th class="ux-colgroup ux-colgroup-start" colspan="3">Since 2012-13</th>
               </tr><tr>
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
                 <th class="ux-num" data-glance="headcount" data-label="Headcount"><button class="ux-sort" data-sort="headcount">Headcount</button></th>
+                <th class="ux-num" data-glance="gap" data-label="Gap" title="The university’s headcount less York’s, in the selected year"><button class="ux-sort" data-sort="gap">Gap</button></th>
+                <th class="ux-num" data-glance="ushare" data-label="Univ share"><button class="ux-sort" data-sort="ushare">Univ share</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
-                <th class="ux-num ux-colgroup-start" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
+                <th class="ux-num ux-colgroup-start" data-glance="tgrowth" data-label="Total growth"><button class="ux-sort" data-sort="tgrowth">Total growth</button></th>
+                <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
                 <th class="ux-num" data-glance="igrowth" data-label="Intl growth"><button class="ux-sort" data-sort="igrowth">Intl growth</button></th>
               </tr></thead>
               <tbody data-draw="glance-rows"></tbody>
@@ -478,7 +482,7 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
           </div>
         </div>
         <div class="ux-card" id="glance-trend-card" data-gcard="trend">
-          <div class="ux-ghead"><h2>Five measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
+          <div class="ux-ghead"><h2>Seven measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
           <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -487,14 +491,14 @@ window.DASH_PAGES = ["overview", "growth", "ranking", "forecast"];
         <div class="ux-card ux-list-card" id="detail-headcount">
           <p class="ux-list-l">Headcount</p>
           <h3 class="ux-rank">York ranks <b data-draw="r-headcount" data-source="york_standing">—</b></h3>
-          <label class="ux-field ux-ovcol-field">Column shown <select class="ux-ovcol"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Share of Students</option></select></label>
+          <label class="ux-field ux-ovcol-field">Column shown <select class="ux-ovcol"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Univ Share</option></select></label>
           <ol class="ux-list ux-list-one dash-skeleton" data-draw="ov-list" data-one data-field="headcount" data-source="totals group_totals peer_groups"></ol>
           <div class="ux-spark dash-skeleton" data-draw="ov-spark" data-field="headcount" data-source="totals group_totals"></div>
         </div>
         <div class="ux-card ux-ovd-chart" id="chart-headcount">
           <h3 data-draw="ov-3d-title" data-field="headcount">—</h3>
           <div class="ux-ovchart-ctl">
-            <label class="ux-field ux-ovcol-field">Chart shows <select class="ux-ov3col"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Share of Students</option></select></label>
+            <label class="ux-field ux-ovcol-field">Chart shows <select class="ux-ov3col"><option value="from">Initial Heads</option><option value="to">Selected Year Heads</option><option value="change">Change in Heads</option><option value="value">Univ Share</option></select></label>
             <div class="ux-ovview" role="radiogroup" aria-label="Chart type"><label class="ux-gtoggle"><input type="radio" name="ovview-headcount" value="bar"> 3D bars</label><label class="ux-gtoggle"><input type="radio" name="ovview-headcount" value="heat" checked> Heatmap</label><label class="ux-gtoggle"><input type="radio" name="ovview-headcount" value="bump"> Bump (rank)</label><label class="ux-gtoggle"><input type="radio" name="ovview-headcount" value="small"> Small multiples</label></div>
           </div>
           <p class="ux-note"><span data-ovv="heat">A row per university and a column per year; the colour shows the number, and York's row is outlined. </span><span data-ovv="bump">Each university's rank on the number, year by year (1 is the highest). Hover a line to pick it out. </span><span data-ovv="small">One small chart per university, all on the same scale; the dashed grey line is York, for comparison. </span><span data-ovv="bar">One row of bars per year. Drag the chart or use the arrow keys to rotate it. </span><span data-ovv="heat bar small">Universities are in the table's order: sort the table and the chart follows. </span>Initial Heads has only 2012-13, since it doesn't change by year. Hover for figures.</p>
@@ -1596,6 +1600,62 @@ dash.data = (id) => {
   return narrowed[id];
 };
 
+// Compare by group (2026-12-08, user request): a Compare with choice whose "universities" are three groups, each
+// its members added up (York left out, as in every Peers figure): Top 5, GTA and All other (which follows the
+// All other submenu). The groups overlap (Toronto is in all three), so the Peers (combined) figure for this choice
+// is All other (combined), i.e. every Ontario university except York, never the three added together.
+// They're added at the data layer: peer_groups gets the choice; with it picked, totals and cip get a row per group
+// (from group_totals and the members' cip rows) and york_standing ranks York among the three.
+const BYG = 'By group: Top 5, GTA, All other';
+const BYG_PARTS = [['Top 5 universities', 'Top 5 (combined)'], ['GTA universities', 'GTA (combined)'], [OTHERS, 'All other (combined)']];
+const BYG_ALL = 'All other (combined)';
+const DATA_N = dash.data; // with the All other narrowing
+const byg = { pg: null, pgSrc: null };
+dash.data = (id) => {
+  const res = DATA_N(id);
+  if (res.status !== 'ok') return res;
+  if (id === 'peer_groups') {
+    if (byg.pgSrc !== res.data) byg.pg = { ...res, data: [...res.data, ...BYG_PARTS.map(([, n]) => ({ order: '5', group: BYG, institution: n }))] }, byg.pgSrc = res.data;
+    return byg.pg;
+  }
+  if (!['totals', 'group_totals', 'york_standing', 'cip'].includes(id) || dash.params().group !== BYG) return res;
+  const pg = DATA_N('peer_groups'), tot = DATA_N('totals'), gt = DATA_N('group_totals');
+  if (pg.status !== 'ok' || tot.status !== 'ok' || gt.status !== 'ok') return res;
+  if (byg.tot !== tot.data || byg.gt !== gt.data || byg.pgd !== pg.data) {
+    Object.assign(byg, { tot: tot.data, gt: gt.data, pgd: pg.data, cache: {} });
+  }
+  const c = byg.cache;
+  if (c[id]) return c[id];
+  const name = new Map(BYG_PARTS);
+  if (id === 'totals') {
+    const extra = gt.data.filter((r) => name.has(r.group)).map((r) => {
+      const institution = name.get(r.group), slice = `${institution}|${r.level}|${r.year}`;
+      const { group, members, ...rest } = r;
+      return { ...rest, institution, slice, key: `${r.field}|${slice}` };
+    });
+    c.totals = { ...res, data: [...res.data, ...extra] };
+  } else if (id === 'group_totals') {
+    c.group_totals = { ...res, data: [...res.data, ...res.data.filter((r) => r.group === OTHERS).map((r) => ({ ...r, group: BYG, key: `${BYG}|${r.field}|${r.level}|${r.year}` }))] };
+  } else if (id === 'york_standing') {
+    const rows = BYG_PARTS.map(([, n]) => ({ group: BYG, institution: n }));
+    c.york_standing = { ...res, data: [...res.data.filter((r) => r.group !== BYG), ...CALC.york_standing(dash.data('totals').data, rows)] };
+  } else if (id === 'cip') {
+    const inGroups = new Map(); // university -> pseudo names it adds to
+    for (const r of pg.data) if (name.has(r.group)) inGroups.set(r.institution, [...(inGroups.get(r.institution) ?? []), name.get(r.group)]);
+    const sum = new Map();
+    for (const r of res.data) {
+      const [inst, lv, yr] = r.slice.split('|');
+      for (const g of inGroups.get(inst) ?? []) {
+        const k = `${g}|${lv}|${yr}\t${r.category}`;
+        sum.set(k, (sum.get(k) ?? 0) + Number(r.headcount));
+      }
+    }
+    const extra = [...sum].map(([k, n]) => { const [slice, category] = k.split('\t'); return { slice, category, headcount: String(n) }; });
+    c.cip = { ...res, data: [...res.data, ...extra] };
+  }
+  return c[id];
+};
+
 const FOCUS = 'York';
 const FIRST = '2012-2013';
 // Growth page panel: the institution whose line was clicked (see openFields).
@@ -1670,6 +1730,13 @@ const membersOf = (group) => {
   const g = dash.data('peer_groups');
   return g.status === 'ok' ? g.data.filter((r) => r.group === group).map((r) => r.institution) : [];
 };
+// What to add up for a Peers combined figure, and how many universities that is (for a per-university average):
+// for By group, All other (combined) alone, since the three groups overlap.
+const combOf = (group) => (group === BYG ? [BYG_ALL] : membersOf(group));
+const nPeers = (group) => (group === BYG ? membersOf(OTHERS).length : membersOf(group).length);
+// For By group the Peers (combined) row would repeat All other (combined), so tables and lists leave it out
+// (2026-12-09, user request). The Peers avg. row (the average university) stays, since it's a different figure.
+const peersRow = (p = dash.params()) => p.group !== BYG;
 const FAILED = ['error', 'missing', 'declined'];
 
 function failLine() {
@@ -2210,7 +2277,9 @@ dash.draw('subset-select', (sel) => {
   if (s.id === 'studyyear') list.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   else list.sort((a, b) => d3.descending(cats.get(a), cats.get(b)) || d3.ascending(a, b));
   const at = list.filter((f) => cats.get(f) > 0);
-  const item = (f, withCount) => new Option(withCount ? `${label(f)}  ·  York ${fmtN(cats.get(f))}` : label(f), f);
+  // The basic site lists citizenship by country name only, without York's count (2026-12-09, user request).
+  const names = window.DASH_BASIC && s.id === 'citizen';
+  const item = (f, withCount) => new Option(withCount && !names ? `${label(f)}  ·  York ${fmtN(cats.get(f))}` : label(f), f);
   const group = (lbl, fs, withCount) => {
     const og = document.createElement('optgroup');
     og.label = lbl;
@@ -2282,7 +2351,7 @@ const rank = (f0) => (el) => {
 // heads: the count behind the measure, shown as initial, selected year and change.
 // label: the % in the last column; value names its field and format when it isn't the list's own field.
 const LISTS = {
-  headcount: { fmt: fmtN, avg: true, peerRow: true, avgRow: true, heads: 'headcount', label: 'Share of\nStudents', value: { field: 'ontario_share', fmt: fmtP } },
+  headcount: { fmt: fmtN, avg: true, peerRow: true, avgRow: true, heads: 'headcount', label: 'Univ\nShare', value: { field: 'ontario_share', fmt: fmtP } },
   grad_share: { fmt: fmtP, comb: true, heads: 'graduate', total: 'headcount', label: 'Grad\nShare' },
   grad_share_xmd: { fmt: fmtP, comb: true, heads: 'graduate_xmd', total: 'headcount_xmd', label: 'Grad\nShare' },
   dom_growth: { fmt: fmtD, comb: true, signed: true, heads: 'domestic', label: 'Domestic\nGrowth' },
@@ -2426,7 +2495,7 @@ function drawOvBoth(el, p) {
     return li;
   };
   const items = rows.map((r) => item(r, r.institution === FOCUS ? 'is-york' : ''));
-  if (comb) items.push(item(comb, 'is-comb'));
+  if (comb && peersRow()) items.push(item(comb, 'is-comb'));
   el.classList.add('ux-list-both');
   el.replaceChildren(head, ...items);
 }
@@ -2513,7 +2582,7 @@ function drawOvList(el) {
     return li;
   };
   const items = records.map((d) => item(d, d.institution === FOCUS ? 'is-york' : ''));
-  if (combined) items.push(item(combined, 'is-comb'));
+  if (combined && peersRow()) items.push(item(combined, 'is-comb'));
   if (average) items.push(item(average, 'is-comb is-avg'));
   el.classList.toggle('ux-list-total', !!spec.total && !one);
   el.classList.toggle('ux-list-rate', !!spec.rate && !one);
@@ -2795,7 +2864,7 @@ const cipIndex = memo((rows) => d3.group(rows.map((r) => {
 }), (r) => r.institution + '|' + r.level));
 function programRows(p, code) {
   const idx = cipIndex(dash.data('cip').data);
-  const insts = gpick.kind === 'comb' ? membersOf(p.group) : [gpick.inst];
+  const insts = gpick.kind === 'comb' ? combOf(p.group) : [gpick.inst];
   const by = new Map(); // category|year -> summed headcount
   for (const inst of insts)
     for (const r of idx.get(inst + '|' + p.level) ?? []) {
@@ -3129,7 +3198,7 @@ const fpSeries = memoP(() => {
   };
   const members = membersOf(p.group);
   const comb = new Map();
-  for (const i of members) for (const [yr, n] of heads.get(i) ?? []) comb.set(yr, (comb.get(yr) ?? 0) + n);
+  for (const i of combOf(p.group)) for (const [yr, n] of heads.get(i) ?? []) comb.set(yr, (comb.get(yr) ?? 0) + n);
   return { years, end, prog, field: f,
     york: mk(FOCUS, heads.get(FOCUS)),
     comb: mk('Peers combined', comb),
@@ -3302,7 +3371,7 @@ dash.draw('fp-rank', (el) => {
   document.querySelectorAll('.ux [data-fp-col="end"]').forEach((th) => { th.textContent = s ? shortYear(s.end) : 'Selected year'; });
   if (!s) { el.replaceChildren(); return; }
   const rank = (q) => (q.rate != null ? q.rate : q.last ? Infinity : -Infinity);
-  const rows = [s.york, s.comb, ...s.peers.slice().sort((a, b) => rank(b) - rank(a) || d3.descending(a.last, b.last))];
+  const rows = [s.york, ...(peersRow() ? [s.comb] : []), ...s.peers.slice().sort((a, b) => rank(b) - rank(a) || d3.descending(a.last, b.last))];
   el.replaceChildren(...rows.map((q) => {
     const tr = document.createElement('tr');
     if (q === s.york) tr.className = 'is-york';
@@ -3419,9 +3488,9 @@ dash.draw('rank-bars', (el) => {
     const ref = i < 1 ? null : f === 'change_prev' ? years[i - 1] : years[0];
     const old = ref && byKeyRow(dash.data('group_totals').data).get(groupKey({ ...p, year: ref }));
     if (comb?.headcount != null && old?.headcount != null) {
-      rows.push({ name: 'Peers average', v: Math.round((comb.headcount - old.headcount) / Math.max(1, membersOf(p.group).length)), kind: 'comb' });
+      rows.push({ name: 'Peers average', v: Math.round((comb.headcount - old.headcount) / Math.max(1, nPeers(p.group))), kind: 'comb' });
     }
-  } else if (comb && comb[f] != null && f !== 'headcount') rows.push({ name: 'Peers combined', v: comb[f], kind: 'comb' });
+  } else if (comb && comb[f] != null && f !== 'headcount' && peersRow()) rows.push({ name: 'Peers combined', v: comb[f], kind: 'comb' });
   rows.sort((a, b) => b.v - a.v);
   const W = Math.max(260, el.clientWidth), rowH = 30, H = Math.max(rowH, rows.length * rowH) + 4;
   const { svg, tip } = svgIn(el, W, H);
@@ -3484,7 +3553,7 @@ const rcSeries = (p) => {
     const refY = base === 'prev' ? years[i - 1] : years[0];
     const val = (inst) => chg(heads.get(inst)?.get(y), heads.get(inst)?.get(refY));
     let peer = chg(comb(y), comb(refY));
-    if (peer != null && heads_) peer = Math.round(peer / Math.max(1, members.length));
+    if (peer != null && heads_) peer = Math.round(peer / Math.max(1, nPeers(p.group)));
     const ranks = [FOCUS, ...members].map((n) => ({ n, v: val(n) })).filter((d) => d.v != null).sort((a, b) => b.v - a.v);
     out.push({ year: y, ref: refY, york: val(FOCUS), peer, rank: ranks.findIndex((d) => d.n === FOCUS) + 1, of: ranks.length, all: new Map(ranks.map((d) => [d.n, d.v])) });
   });
@@ -4247,7 +4316,7 @@ function ovSeries(f, p) {
     }
     return r[h] ?? null;
   };
-  const all = [...records.map((d) => d.institution), ...(pct && combined && spec.comb ? ['Peers'] : [])];
+  const all = [...records.map((d) => d.institution), ...(pct && combined && spec.comb && peersRow(p) ? ['Peers'] : [])];
   const bars = [];
   years.forEach((y, j) => {
     const yr = all.map((name) => ({ name, j, year: y, v: valueOf(name, y), n: rowOf(name, y)?.[h] })).filter((b) => b.v != null);
@@ -4581,13 +4650,18 @@ function ovSmall(el, s, s2) {
 // whatever the comparison group. The graduate share follows the medical box (md), as on its own tab.
 const GLANCE = [
   { key: 'headcount', f: () => 'headcount', name: () => 'Headcount', log: true },
+  // Univ share (2026-12-08, user request): the university's share of all Ontario university students (York included
+  // in the total), the 10.8% → 8.7% of the presentation. Peers (combined) is the group's share, its members added up.
+  { key: 'ushare', f: () => 'ontario_share', name: () => 'Univ share (of all Ontario students)' },
   { key: 'grad', f: (p) => ovKey('grad_share', p), name: (p) => 'Graduate share' + (p.md === 'out' ? '' : ' (incl. medical)') },
   { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
   // Both growth strips at once (2026-12-02, user request), instead of the Domestic | International switch.
+  // Total growth (2026-12-09, user request): all students, change in headcount since 2012-13.
+  { key: 'tgrowth', f: () => 'change_base', name: () => 'Total growth since 2012-13', signed: true },
   { key: 'dgrowth', f: () => 'dom_growth', name: () => 'Domestic growth since 2012-13', signed: true },
   { key: 'igrowth', f: () => 'intl_growth', name: () => 'International growth since 2012-13', signed: true },
 ];
-const glanceFmt = (f) => (f === 'headcount' ? fmtN : LISTS[f].fmt);
+const glanceFmt = (f) => (f === 'headcount' ? fmtN : f === 'ontario_share' ? fmtP : f === 'change_base' ? fmtD : LISTS[f].fmt);
 // The comparison's rows (York and the group's members) for the selected filters, and each measure's rank.
 function glanceData(p) {
   const pool = new Set([FOCUS, ...membersOf(p.group)]);
@@ -4614,7 +4688,7 @@ dash.draw('ov-strips', (el) => {
   const labelW = narrow ? 0 : 230, rankW = narrow ? 0 : 90, rowH = narrow ? 92 : 70;
   const H = GLANCE.length * rowH;
   const { svg, tip } = svgIn(el, W, H);
-  svg.attr('role', 'img').attr('aria-label', 'York against each university in the comparison on five measures: ' + GLANCE.map((m) => {
+  svg.attr('role', 'img').attr('aria-label', 'York against each university in the comparison on seven measures: ' + GLANCE.map((m) => {
     const y = york?.[m.key];
     return `${m.name(p)}: ${y == null ? 'not available' : glanceFmt(m.f(p))(y) + `, ${york['rank_' + m.key]} of ${york['n_' + m.key]}`}`;
   }).join('; ') + '.');
@@ -4728,13 +4802,13 @@ dash.draw('ov-trends', (el) => {
   const pw = W / cols, ph = picked ? 400 : 210, gap = 22;
   const H = Math.ceil(shown.length / cols) * ph;
   const { svg, tip } = svgIn(el, W, H);
-  svg.attr('role', 'img').attr('aria-label', `York and the comparison on ${picked ? picked.name(p) : 'five measures'}, ${shortYear(years[0] ?? FIRST)} to ${shortYear(years.at(-1) ?? FIRST)}`
+  svg.attr('role', 'img').attr('aria-label', `York and the comparison on ${picked ? picked.name(p) : 'seven measures'}, ${shortYear(years[0] ?? FIRST)} to ${shortYear(years.at(-1) ?? FIRST)}`
     + (picked ? '.' : ': ' + GLANCE.map((m) => m.name(p)).join(', ') + '. Click a chart to see it on its own.'));
   if (picked) {
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'ux-btn ux-trend-back';
-    back.textContent = '← Back to all five';
+    back.textContent = '← Back to all seven';
     back.addEventListener('click', () => { trendPick = null; dash.draw('ov-trends'); });
     const bar = document.createElement('div');
     bar.className = 'ux-trend-bar';
@@ -4917,10 +4991,18 @@ dash.draw('glance-rows', (tb) => {
   const yr = table.querySelector('.ux-colgroup-yr');
   if (yr) yr.textContent = `(${shortYear(p.year)})`;
   const list = glanceData(p);
+  // Gap (2026-12-09, user request): each university's headcount less York's in the selected year (York: none).
+  // Table only, and hidden for By group, where the rows are whole groups.
+  const gapOn = p.group !== BYG;
+  table.querySelectorAll('th[data-glance="gap"]').forEach((th) => { th.hidden = !gapOn; });
+  const yr1 = table.querySelector('.ux-colgroups .ux-colgroup:not(.ux-colgroup-start)');
+  if (yr1) yr1.colSpan = gapOn ? 5 : 4;
+  const yorkN = list.find((d) => d.institution === FOCUS)?.headcount ?? null;
+  list.forEach((d) => { d.gap = d.institution === FOCUS || yorkN == null || d.headcount == null ? null : d.headcount - yorkN; });
   sortRows(list, table);
   const cell = (d, m) => {
     const v = d[m.key];
-    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : '') + (m.key === 'dgrowth' ? ' ux-colgroup-start' : ''));
+    const c = td('', 'ux-num' + (m.signed ? ' ' + tone(v) : '') + (m.key === 'tgrowth' ? ' ux-colgroup-start' : ''));
     if (v == null) { c.textContent = '—'; return c; }
     c.append(cite('span', glanceFmt(m.f(p))(v), d.source ?? 'totals', m.f(p), 'key=' + enc(d.row.key)));
     if (d['rank_' + m.key] != null) {
@@ -4935,12 +5017,18 @@ dash.draw('glance-rows', (tb) => {
     const tr = document.createElement('tr');
     if (cls) tr.className = cls;
     if (cls === 'is-picked') tr.style.setProperty('--york', dash.colors[0]);
-    tr.append(td(d.institution), ...GLANCE.map((m) => cell(d, m)));
+    const gapTd = () => {
+      const c = td(d.gap == null ? '—' : fmtHeadsChange(d.gap), 'ux-num'); // no green/red: bigger than York isn't good or bad here
+      if (d.gap != null) c.title = `${d.institution} ${fmtN(d.headcount)} − York ${fmtN(d.headcount - d.gap)}`;
+      return c;
+    };
+    const cells = GLANCE.map((m) => cell(d, m));
+    tr.append(td(d.institution), cells[0], ...(gapOn ? [gapTd()] : []), ...cells.slice(1));
     return tr;
   };
   const trs = list.map((d) => rowEl(d, d.institution === FOCUS ? 'is-picked' : OV_BOLD.has(d.institution) ? 'is-bold' : ''));
   const comb = byKeyRow(dash.data('group_totals').data).get(groupKey(p));
-  if (comb) {
+  if (comb && peersRow()) {
     const d = { institution: 'Peers (combined)', row: comb, source: 'group_totals' };
     for (const m of GLANCE) d[m.key] = comb[m.f(p)] ?? null;
     trs.push(rowEl(d, 'is-comb'));
@@ -5078,7 +5166,7 @@ function fcData(p) {
   const members = [...series.keys()].filter((n) => n !== FOCUS);
   if (members.length) {
     series.set('Peers', years.map((_, j) => {
-      const rs = members.map((n) => series.get(n)[j]);
+      const rs = (p.group === BYG ? members.filter((n) => n === BYG_ALL) : members).map((n) => series.get(n)[j]);
       const intl = rs.some((r) => r.intl == null) ? null : d3.sum(rs, (r) => r.intl);
       const total = d3.sum(rs, (r) => r.total);
       return { total, intl, dom: intl == null ? null : total - intl };
@@ -5237,7 +5325,7 @@ dash.draw('fc-table', (el) => {
     return r;
   };
   rows.forEach((o, k) => tb.append(tr(o, k + 1)));
-  if (peers) tb.append(tr(peers, null));
+  if (peers && peersRow()) tb.append(tr(peers, null));
   t.append(tb);
   // The damped trend's backtest error, averaged across the universities shown.
   const avg = d3.mean(rows, (o) => o.back.damped.err);
