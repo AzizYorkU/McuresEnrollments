@@ -1,8 +1,13 @@
+const ALL_F = 'All fields';
+const STEM_PRE = 'STEM: ';
+const stemOn = (p) => p.stem === 'yes';
+// Only the plain All fields rows carry international figures: a field of study, a one-file filter or STEM only takes them away.
+const allStudents = (p) => fieldOf(p) === ALL_F && !stemOn(p);
 dash.calc('totals', {
-  inputs: ['status', 'cip2', 'gender', 'country', 'credential', 'studyyear', 'medical'],
+  inputs: ['status', 'cip2', 'gender', 'country', 'credential', 'studyyear', 'medical', 'stem'],
   title: 'Totals by institution, filter and year',
   description: 'Headcount per institution, level and year: for all students (domestic plus international), and for each field of study, gender, country of citizenship, credential and year of study (each from its own file, so they don’t combine), with international share (all students only), graduate share with and without medical students (all levels only), share of all Ontario students, and change from the previous year and from 2012-13.',
-  fn: (status, cip2, gender, country, credential, studyyear, medical) => {
+  fn: (status, cip2, gender, country, credential, studyyear, medical, stem) => {
     const by = new Map();
     // Medical students (MD and medical residents) per field|slice, All fields being their sum; the data counts them as undergraduates.
     const med = new Map();
@@ -16,6 +21,9 @@ dash.calc('totals', {
     };
     for (const r of status) add('All fields', r.slice, Number(r.headcount), r.category === 'International');
     for (const r of cip2) add(r.category, r.slice, Number(r.headcount), false);
+    // STEM students only (StatCan's STEM grouping): rows 'STEM: All fields' and 'STEM: <field>'. The STEM fields only
+    // box shows these in place of the plain ones (see stemOn below).
+    for (const r of stem) for (const f of [r.category, ALL_F]) add(STEM_PRE + f, r.slice, Number(r.headcount), false);
     for (const [prefix, rows] of [['Gender: ', gender], ['Citizenship: ', country], ['Credential: ', credential], ['Year of study: ', studyyear]])
       for (const r of rows) add(prefix + r.category, r.slice, Number(r.headcount), false);
     const rows = [...by.values()];
@@ -39,7 +47,7 @@ dash.calc('totals', {
       // recorded as graduates (McMaster, Queen's to 2017-18, Western) are counted as undergraduates too, so every
       // university follows one rule. The _xmd figures leave medical students out of both counts.
       const allLv = level === 'All levels';
-      const plain = allLv && (t.field === 'All fields' || /^\d\d /.test(t.field));
+      const plain = allLv && /^(STEM: )?(All fields|\d\d )/.test(t.field); // STEM rows have no medical students (health is not STEM)
       const mAll = med.get(`${t.field}|${institution}|All levels|${year}`) ?? 0, mGrad = med.get(`${t.field}|${institution}|Graduate|${year}`) ?? 0;
       t.graduate = allLv ? (by.get(`${t.field}|${institution}|Graduate|${year}`)?.headcount ?? 0) - (plain ? mGrad : 0) : null;
       t.grad_share = t.graduate == null || !t.headcount ? null : t.graduate / t.headcount;
@@ -48,6 +56,9 @@ dash.calc('totals', {
       t.grad_share_xmd = t.graduate_xmd == null || !t.headcount_xmd ? null : t.graduate_xmd / t.headcount_xmd;
       // Domestic and international growth since 2012-13: the status file is the only one split that way, so all students only.
       growthByStatus(t, base, year);
+      // STEM share: the STEM students out of all students, for all students or a field of study (not the STEM rows).
+      t.stem = /^(All fields|\d\d )/.test(t.field) ? (by.get(`${STEM_PRE}${t.field}|${t.slice}`)?.headcount ?? 0) : null;
+      t.stem_share = t.stem == null || !t.headcount ? null : t.stem / t.headcount;
     }
     return rows;
   },
@@ -75,10 +86,10 @@ calcDef('group_totals', {
     for (const t of totals) {
       for (const group of groupsOf.get(t.institution) ?? []) {
         const key = `${group}|${t.field}|${t.level}|${t.year}`;
-        const s = by.get(key) ?? { key, group, field: t.field, level: t.level, year: t.year, headcount: 0, international: t.international == null ? null : 0, graduate: t.graduate == null ? null : 0, graduate_xmd: t.graduate_xmd == null ? null : 0, headcount_xmd: t.headcount_xmd == null ? null : 0, ontario_share: t.ontario_share == null ? null : 0, members: 0 };
+        const s = by.get(key) ?? { key, group, field: t.field, level: t.level, year: t.year, headcount: 0, international: t.international == null ? null : 0, graduate: t.graduate == null ? null : 0, stem: t.stem == null ? null : 0, graduate_xmd: t.graduate_xmd == null ? null : 0, headcount_xmd: t.headcount_xmd == null ? null : 0, ontario_share: t.ontario_share == null ? null : 0, members: 0 };
         s.headcount += t.headcount;
         if (s.international != null) s.international += t.international;
-        for (const k of ['graduate', 'graduate_xmd', 'headcount_xmd']) if (s[k] != null) s[k] = t[k] == null ? null : s[k] + t[k];
+        for (const k of ['graduate', 'stem', 'graduate_xmd', 'headcount_xmd']) if (s[k] != null) s[k] = t[k] == null ? null : s[k] + t[k];
         if (s.ontario_share != null) s.ontario_share = t.ontario_share == null ? null : s.ontario_share + t.ontario_share;
         s.members += 1;
         by.set(key, s);
@@ -91,6 +102,7 @@ calcDef('group_totals', {
       const base = by.get(`${s.group}|${s.field}|${s.level}|2012-2013`);
       s.intl_share = s.international == null ? null : s.international / s.headcount;
       s.grad_share = s.graduate == null || !s.headcount ? null : s.graduate / s.headcount;
+      s.stem_share = s.stem == null || !s.headcount ? null : s.stem / s.headcount;
       s.grad_share_xmd = s.graduate_xmd == null || !s.headcount_xmd ? null : s.graduate_xmd / s.headcount_xmd;
       growthByStatus(s, base, s.year);
       s.change_prev = prev ? s.headcount / prev.headcount - 1 : null;
@@ -120,7 +132,7 @@ calcDef('york_standing', {
         const pool = list.filter((t) => t.institution === 'York' || members.has(t.institution));
         const [field, level, year] = k.split('|');
         const r = { key: `${group}|${k}`, group, field, level, year };
-        for (const f of ['headcount', 'change_prev', 'change_base', 'intl_share', 'grad_share', 'grad_share_xmd', 'dom_growth', 'intl_growth', 'ontario_share']) {
+        for (const f of ['headcount', 'change_prev', 'change_base', 'intl_share', 'grad_share', 'grad_share_xmd', 'dom_growth', 'intl_growth', 'ontario_share', 'stem_share']) {
           const vals = pool.filter((t) => t[f] != null);
           r['rank_' + f] = york[f] == null ? null : 1 + vals.filter((t) => t[f] > york[f]).length;
           r['n_' + f] = york[f] == null ? null : vals.length;
@@ -177,6 +189,40 @@ dash.data = (id) => {
 // is All other (combined), i.e. every Ontario university except York, never the three added together.
 // They're added at the data layer: peer_groups gets the choice; with it picked, totals and cip get a row per group
 // (from group_totals and the members' cip rows) and york_standing ranks York among the three.
+// STEM fields only (2026-12-09, user request; param stem: yes | no): every page reads STEM students only. The
+// totals calc carries 'STEM: <field>' rows next to the plain ones; with the box ticked, the totals-based datasets
+// show those rows under the plain field names (and only those), cip2 becomes the STEM-only roll-up (stem.csv) and cip
+// keeps the STEM programs (stem_codes.csv). With it unticked the STEM rows are dropped, so nothing else sees them.
+// International figures aren't split by program, so they're empty with the box ticked, as with a field of study.
+const DATA_X = dash.data; // with the All other narrowing
+const STEM_IDS = ['totals', 'group_totals', 'york_standing', 'york_ontario'];
+const stemC = new Map(); // id -> { src, on, res }
+dash.data = (id) => {
+  const res = DATA_X(id);
+  if (res.status !== 'ok') return res;
+  const on = stemOn(dash.params());
+  const hit = stemC.get(id);
+  if (hit && hit.src === res.data && hit.on === on) return hit.res;
+  let out = res;
+  if (STEM_IDS.includes(id)) {
+    const rows = on
+      ? res.data.filter((r) => r.field.startsWith(STEM_PRE)).map((r) => ({ ...r, field: r.field.slice(STEM_PRE.length), key: r.key.replace(STEM_PRE, '') }))
+      : res.data.filter((r) => !r.field.startsWith(STEM_PRE));
+    out = { ...res, data: rows };
+  } else if (on && id === 'cip2') {
+    const st = DATA_X('stem');
+    if (st.status !== 'ok') return st;
+    out = { ...res, data: st.data };
+  } else if (on && id === 'cip') {
+    const sc = DATA_X('stem_codes');
+    if (sc.status !== 'ok') return sc;
+    const keep = new Set(sc.data.map((r) => r.category));
+    out = { ...res, data: res.data.filter((r) => keep.has(r.category)) };
+  } else return res;
+  stemC.set(id, { src: res.data, on, res: out });
+  return out;
+};
+
 const BYG = 'By group: Top 5, GTA, All other';
 const BYG_PARTS = [['Top 5 universities', 'Top 5 (combined)'], ['GTA universities', 'GTA (combined)'], [OTHERS, 'All other (combined)']];
 const BYG_ALL = 'All other (combined)';
@@ -264,7 +310,6 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const shortYear = (y) => y.slice(0, 5) + y.slice(7);
 const enc = (s) => String(s).replace(/[%&=]/g, encodeURIComponent);
 const P = () => dash.params();
-const ALL_F = 'All fields';
 // Filters taken off the page (2026-12-02): an old link that set one of them falls back to all students.
 const HIDDEN_SUBSET_PREFIXES = ['Credential: ', 'Year of study: '];
 const fieldOf = (p) => (!p.field || HIDDEN_SUBSET_PREFIXES.some((x) => p.field.startsWith(x)) ? ALL_F : p.field);
@@ -576,6 +621,12 @@ function fOrder(p) {
 document.addEventListener('change', (e) => {
   if (e.target.matches('.ux .ux-ovcol')) dash.setParams({ ovcol: e.target.value });
   if (e.target.matches('.ux .ux-md')) dash.setParams({ md: e.target.checked ? 'in' : 'out' });
+  if (e.target.matches('.ux #f-stem')) {
+    const on = e.target.checked, f = fieldOf(P());
+    const st = DATA_X('stem');
+    const keep = !on || f === ALL_F || (isCip2(f) && st.status === 'ok' && st.data.some((r) => r.category === f));
+    dash.setParams(keep ? { stem: on ? 'yes' : 'no' } : { stem: 'yes', field: ALL_F });
+  }
   if (e.target.matches('.ux .ux-stu input')) dash.setParams({ stu: e.target.value });
   if (e.target.matches('.ux .ux-ov3col')) dash.setParams({ ovcol: e.target.value });
   if (e.target.matches('.ux .ux-ovview input')) dash.setParams({ ovview: e.target.value });
@@ -622,6 +673,7 @@ function idleFilters(p) {
   }
   if (IDLE_SUBSETS[page])
     for (const id of ['f-credential', 'f-studyyear', 'f-citizen', 'f-gender']) off[id] = IDLE_SUBSETS[page];
+  if (stemOn(p)) for (const id of ['f-citizen', 'f-gender']) off[id] ??= 'STEM fields only is ticked: the citizenship and gender files aren’t broken down by program, so they can’t be combined with it.';
   if (p.level === 'Graduate' && !off['f-studyyear']) off['f-studyyear'] = 'Year of study is reported for undergraduates only.';
   return off;
 }
@@ -672,11 +724,14 @@ dash.onData(() => {
   document.querySelectorAll('.ux .ux-ovview input').forEach((r) => { r.checked = r.value === ovv; });
   document.querySelectorAll('.ux [data-ovv]').forEach((n) => { n.hidden = !n.dataset.ovv.split(' ').includes(ovv); });
   document.querySelectorAll('.ux .ux-first-year').forEach((n) => { n.hidden = p.year !== FIRST; });
-  const filtered = fieldOf(p) !== ALL_F;
+  const filtered = !allStudents(p);
   document.querySelectorAll('.ux .ux-no-intl').forEach((n) => { n.hidden = !filtered; });
   document.querySelectorAll('.ux .ux-no-grad').forEach((n) => { n.hidden = p.level === 'All levels'; });
   document.querySelectorAll('.ux .ux-no-fy').forEach((n) => { n.hidden = !(filtered || p.level === 'Graduate'); });
   document.querySelectorAll('.ux .ux-md').forEach((c) => { c.checked = p.md !== 'out'; });
+  document.querySelectorAll('.ux #f-stem').forEach((c) => { c.checked = stemOn(p); });
+  document.querySelectorAll('.ux .ux-stem-on').forEach((n) => { n.hidden = !stemOn(p); });
+  document.querySelectorAll('.ux').forEach((n) => n.classList.toggle('is-stem', stemOn(p)));
   const go = gOrder(p);
   document.querySelectorAll('.ux [data-gcard]').forEach((c) => {
     const k = go.indexOf(c.dataset.gcard);
@@ -2905,9 +2960,9 @@ function ovSeries(f, p) {
     ...(b.rank == null ? [] : [{ name: 'Rank that year', value: `${b.rank} of ${b.of}` }]),
     ...(pct && !spec.rate && b.n != null ? [{ name: h === 'international' ? 'International heads' : h === 'domestic' ? 'Domestic heads' : h.startsWith('graduate') ? 'Graduate heads' : 'Heads', value: fmtN(b.n) }] : []),
   ];
-  const emptyMsg = f === 'intl_share' && fieldOf(p) !== ALL_F ? 'International share is only available for all students.'
+  const emptyMsg = f === 'intl_share' && !allStudents(p) ? 'International share is only available for all students' + (stemOn(p) ? ', not STEM only.' : '.')
     : f.startsWith('grad_share') && p.level !== 'All levels' ? 'Graduate share is only available for all levels.'
-    : (f === 'dom_growth' || f === 'intl_growth') && fieldOf(p) !== ALL_F ? 'Domestic and international growth are only available for all students.'
+    : (f === 'dom_growth' || f === 'intl_growth') && !allStudents(p) ? 'Domestic and international growth are only available for all students' + (stemOn(p) ? ', not STEM only.' : '.')
     : (f === 'dom_growth' || f === 'intl_growth') && p.year === FIRST ? 'Growth starts in 2013-14; pick a later year.'
     : f === 'grad_share_xmd' && subsetOf(fieldOf(p)) ? 'Medical students can only be taken out for all students or a field of study.' : 'No figures for this selection.';
   return { col, pct, signed, fmt, years: shownYears, insts, bars, name, tipLines, emptyMsg, heads: !pct };
@@ -3225,6 +3280,9 @@ const GLANCE = [
   // in the total), the 10.8% → 8.7% of the presentation. Peers (combined) is the group's share, its members added up.
   { key: 'ushare', f: () => 'ontario_share', name: () => 'Univ share (of all Ontario students)' },
   { key: 'grad', f: (p) => ovKey('grad_share', p), name: (p) => 'Graduate share' + (p.md === 'out' ? '' : ' (incl. medical)') },
+  // STEM share (2026-12-09, user request): students in STEM programs (StatCan's STEM grouping) out of all students.
+  // Left out while STEM fields only is ticked (it would be 100%).
+  { key: 'stem', f: () => 'stem_share', name: () => 'STEM share (StatCan STEM programs)', hideStem: true },
   { key: 'intl', f: () => 'intl_share', name: () => 'International share' },
   // Both growth strips at once (2026-12-02, user request), instead of the Domestic | International switch.
   // Total growth (2026-12-09, user request): all students, change in headcount since 2012-13.
@@ -3232,7 +3290,9 @@ const GLANCE = [
   { key: 'dgrowth', f: () => 'dom_growth', name: () => 'Domestic growth since 2012-13', signed: true },
   { key: 'igrowth', f: () => 'intl_growth', name: () => 'International growth since 2012-13', signed: true },
 ];
-const glanceFmt = (f) => (f === 'headcount' ? fmtN : f === 'ontario_share' ? fmtP : f === 'change_base' ? fmtD : LISTS[f].fmt);
+const glanceFmt = (f) => (f === 'headcount' ? fmtN : f === 'ontario_share' || f === 'stem_share' ? fmtP : f === 'change_base' ? fmtD : LISTS[f].fmt);
+// The measures shown: all of them, less STEM share while STEM fields only is ticked.
+const glanceOn = (p) => GLANCE.filter((m) => !(m.hideStem && stemOn(p)));
 // The comparison's rows (York and the group's members) for the selected filters, and each measure's rank.
 function glanceData(p) {
   const pool = new Set([FOCUS, ...membersOf(p.group)]);
@@ -3257,15 +3317,16 @@ dash.draw('ov-strips', (el) => {
   const W = Math.max(320, el.clientWidth);
   const narrow = W < 640;
   const labelW = narrow ? 0 : 230, rankW = narrow ? 0 : 90, rowH = narrow ? 92 : 70;
-  const H = GLANCE.length * rowH;
+  const G = glanceOn(p);
+  const H = G.length * rowH;
   const { svg, tip } = svgIn(el, W, H);
-  svg.attr('role', 'img').attr('aria-label', 'York against each university in the comparison on seven measures: ' + GLANCE.map((m) => {
+  svg.attr('role', 'img').attr('aria-label', `York against each university in the comparison on ${G.length} measures: ` + G.map((m) => {
     const y = york?.[m.key];
     return `${m.name(p)}: ${y == null ? 'not available' : glanceFmt(m.f(p))(y) + `, ${york['rank_' + m.key]} of ${york['n_' + m.key]}`}`;
   }).join('; ') + '.');
   const x0 = labelW + 14, x1 = W - rankW - 14;
   const orange = dash.colors[0];
-  GLANCE.forEach((m, i) => {
+  G.forEach((m, i) => {
     const f = m.f(p), fmt = glanceFmt(f);
     const g = svg.append('g').attr('transform', `translate(0,${i * rowH})`);
     const top = narrow ? 20 : 0, mid = top + (rowH - top) / 2 + 2;
@@ -3280,7 +3341,7 @@ dash.draw('ov-strips', (el) => {
       .text(rk == null ? '—' : `#${rk} of ${n}`);
     if (pts.length < 2) {
       g.append('text').attr('x', (x0 + x1) / 2).attr('y', mid + 4).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'var(--color-fg-muted)')
-        .text(fieldOf(p) !== ALL_F ? 'Not available with this filter' : p.year === FIRST && m.signed ? 'Growth starts in 2013-14' : 'Not available for this selection');
+        .text(stemOn(p) && m.key === 'stem' ? 'Not shown with STEM fields only' : !allStudents(p) ? (stemOn(p) && fieldOf(p) === ALL_F ? 'Not available with STEM fields only' : 'Not available with this filter') : p.year === FIRST && m.signed ? 'Growth starts in 2013-14' : 'Not available for this selection');
       return;
     }
     let [lo, hi] = d3.extent(pts, (d) => d[m.key]);
@@ -3357,8 +3418,10 @@ function hcRadios(p) {
 dash.draw('ov-trends', (el) => {
   if (!gate(el, ['totals', 'group_totals', 'peer_groups'], true)) return;
   const p = P();
-  const picked = GLANCE.find((m) => m.key === trendPick);
-  const shown = picked ? [picked] : GLANCE;
+  const G = glanceOn(p);
+  el.closest('.ux-card')?.querySelectorAll('.ux-nmeasures').forEach((n) => { n.textContent = ['Six', 'Seven', 'Eight', 'Nine'][G.length - 6] ?? String(G.length); });
+  const picked = G.find((m) => m.key === trendPick);
+  const shown = picked ? [picked] : G;
   const pool = new Set([FOCUS, ...membersOf(p.group)]);
   const raw = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level && pool.has(r.institution));
   const rows = raw.map((r) => ({ ...r }));
@@ -3369,12 +3432,12 @@ dash.draw('ov-trends', (el) => {
   };
   const years = [...new Set(rows.map((r) => r.year))].sort(d3.ascending);
   const W = Math.max(320, el.clientWidth);
-  const cols = picked ? 1 : Math.max(1, Math.min(GLANCE.length, Math.floor(W / 300)));
+  const cols = picked ? 1 : Math.max(1, Math.min(G.length, Math.floor(W / 300)));
   const pw = W / cols, ph = picked ? 400 : 210, gap = 22;
   const H = Math.ceil(shown.length / cols) * ph;
   const { svg, tip } = svgIn(el, W, H);
-  svg.attr('role', 'img').attr('aria-label', `York and the comparison on ${picked ? picked.name(p) : 'seven measures'}, ${shortYear(years[0] ?? FIRST)} to ${shortYear(years.at(-1) ?? FIRST)}`
-    + (picked ? '.' : ': ' + GLANCE.map((m) => m.name(p)).join(', ') + '. Click a chart to see it on its own.'));
+  svg.attr('role', 'img').attr('aria-label', `York and the comparison on ${picked ? picked.name(p) : G.length + ' measures'}, ${shortYear(years[0] ?? FIRST)} to ${shortYear(years.at(-1) ?? FIRST)}`
+    + (picked ? '.' : ': ' + G.map((m) => m.name(p)).join(', ') + '. Click a chart to see it on its own.'));
   if (picked) {
     const back = document.createElement('button');
     back.type = 'button';
@@ -3437,7 +3500,7 @@ dash.draw('ov-trends', (el) => {
     if (m.log) g.append('text').attr('x', innerL).attr('y', 28).attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('log scale');
     if (byYear.length < 2) {
       g.append('text').attr('x', (innerL + x1) / 2).attr('y', ph / 2).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'var(--color-fg-muted)')
-        .text(fieldOf(p) !== ALL_F ? 'Not available with this filter' : 'Not available for this selection');
+        .text(stemOn(p) && m.key === 'stem' ? 'Not shown with STEM fields only' : !allStudents(p) ? (stemOn(p) && fieldOf(p) === ALL_F ? 'Not available with STEM fields only' : 'Not available with this filter') : 'Not available for this selection');
       return;
     }
     const last = byYear.at(-1);
@@ -3566,8 +3629,10 @@ dash.draw('glance-rows', (tb) => {
   // Table only, and hidden for By group, where the rows are whole groups.
   const gapOn = p.group !== BYG;
   table.querySelectorAll('th[data-glance="gap"]').forEach((th) => { th.hidden = !gapOn; });
+  const stemCol = !stemOn(p); // STEM share: not shown while STEM fields only is ticked
+  table.querySelectorAll('th[data-glance="stem"]').forEach((th) => { th.hidden = !stemCol; });
   const yr1 = table.querySelector('.ux-colgroups .ux-colgroup:not(.ux-colgroup-start)');
-  if (yr1) yr1.colSpan = gapOn ? 5 : 4;
+  if (yr1) yr1.colSpan = 4 + (gapOn ? 1 : 0) + (stemCol ? 1 : 0);
   const yorkN = list.find((d) => d.institution === FOCUS)?.headcount ?? null;
   list.forEach((d) => { d.gap = d.institution === FOCUS || yorkN == null || d.headcount == null ? null : d.headcount - yorkN; });
   sortRows(list, table);
@@ -3593,7 +3658,7 @@ dash.draw('glance-rows', (tb) => {
       if (d.gap != null) c.title = `${d.institution} ${fmtN(d.headcount)} − York ${fmtN(d.headcount - d.gap)}`;
       return c;
     };
-    const cells = GLANCE.map((m) => cell(d, m));
+    const cells = glanceOn(p).map((m) => cell(d, m));
     tr.append(td(d.institution), cells[0], ...(gapOn ? [gapTd()] : []), ...cells.slice(1));
     return tr;
   };
@@ -3722,7 +3787,7 @@ const fcClamp = (f) => ({ mean: f.mean.map((v) => Math.max(0, v)), sd: f.sd });
 
 // Histories for York, each group member and the group combined, for the level and field (Year filter not used).
 function fcData(p) {
-  const key = [p.group, p.excl, p.level, fieldOf(p), fcModel(p), p.fmeasure, p.fhold].join('|');
+  const key = [p.group, p.excl, p.level, fieldOf(p), p.stem, fcModel(p), p.fmeasure, p.fhold].join('|');
   if (fcCache.has(key)) return fcCache.get(key);
   const totals = dash.data('totals').data.filter((r) => r.field === fieldOf(p) && r.level === p.level);
   const years = [...new Set(totals.map((r) => r.year))].sort(d3.ascending);
@@ -3854,7 +3919,7 @@ function fcSync(p, d) {
   document.querySelectorAll('.ux .ux-fmeasure input').forEach((r) => {
     r.checked = r.value === d.measure;
     r.disabled = !d.hasIntl && r.value !== 'total';
-    r.closest('label').title = r.disabled ? 'Domestic and international numbers are only known for all students; clear the filters to use them.' : '';
+    r.closest('label').title = r.disabled ? 'Domestic and international numbers are only known for all students; clear the filters' + (stemOn(P()) ? ' and untick STEM fields only' : '') + ' to use them.' : '';
   });
   document.querySelectorAll('.ux .ux-fhold').forEach((c) => {
     c.checked = d.hold;
@@ -3865,7 +3930,7 @@ function fcSync(p, d) {
 dash.draw('fc-title', (el) => {
   if (!gate(el, ['totals', 'peer_groups'], true)) return;
   const d = fcData(P());
-  el.textContent = `${FC_MEASURES[d.measure]}: forecast to ${shortYear(d.fYears.at(-1))}${d.hold && d.measure !== 'dom' ? ', international held at its ' + shortYear(d.years.at(-1)) + ' level' : ''}`;
+  el.textContent = `${d.measure === 'total' && stemOn(P()) ? 'STEM students' : FC_MEASURES[d.measure]}: forecast to ${shortYear(d.fYears.at(-1))}${d.hold && d.measure !== 'dom' ? ', international held at its ' + shortYear(d.years.at(-1)) + ' level' : ''}`;
 });
 // The table: last actual, forecast in the last year, change and 80% range, and the backtest error of the chosen model.
 dash.draw('fc-table', (el) => {
@@ -4209,6 +4274,14 @@ document.addEventListener('change', (e) => {
       sp.append(sm, val);
       return sp;
     });
+    if (stemOn(P())) {
+      const sp = document.createElement('span');
+      sp.className = 'ux-fbar-i is-set';
+      const sm = document.createElement('small');
+      sm.textContent = 'Students';
+      sp.append(sm, 'STEM fields only');
+      items.push(sp);
+    }
     bar.querySelector('.ux-fbar-t').replaceChildren(...items);
   };
   new IntersectionObserver(([e]) => {

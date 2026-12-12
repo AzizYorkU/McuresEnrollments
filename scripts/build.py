@@ -65,3 +65,17 @@ m["category"] = m.category.str[:2].map(lambda k: k + " " + CIP2[k])
 m = m.groupby(["slice", "category"], as_index=False).headcount.sum()
 m.to_csv(os.path.join(OUT, "medical.csv"), index=False, encoding="utf-8", lineterminator="\n")
 print("medical", len(m))
+
+# STEM (2026-12-09, user request): each 6-digit program classified by Statistics Canada's STEM and BHASE groupings
+# (scripts/stem.py). stem.csv = the STEM programs' headcount per 2-digit field and slice (the cip2.csv of STEM
+# students only); stem_codes.csv = the detailed programs counted as STEM, so the page can narrow cip.csv too.
+from stem import classify
+c = pd.read_csv(os.path.join(OUT, "cip.csv"), dtype={"category": str})
+is_stem = classify(c.category.unique())
+s = c[c.category.map(is_stem) == True].copy()
+s["category"] = s.category.str[:2].map(lambda k: k + " " + CIP2.get(k, "Series " + k))
+s = s.groupby(["slice", "category"], as_index=False).headcount.sum()
+s.to_csv(os.path.join(OUT, "stem.csv"), index=False, encoding="utf-8", lineterminator="\n")
+codes = sorted(k for k, v in is_stem.items() if v)
+pd.DataFrame({"category": codes}).to_csv(os.path.join(OUT, "stem_codes.csv"), index=False, encoding="utf-8", lineterminator="\n")
+print("stem", len(s), "stem codes", len(codes), "unclassified", sum(v is None for v in is_stem.values()))

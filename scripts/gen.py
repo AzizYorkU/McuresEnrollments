@@ -46,7 +46,7 @@ def w(op, collection, doc_id, **kw):
 
 writes = [
     w("update", "dash", "meta", data={"title": "York University vs Ontario Peers"}),
-    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart", "rcall": "no", "rorder": "chart", "runit": "pct"}),
+    w("set", "dash", "params", data={"group": "Large universities", "level": "All levels", "year": "2024-2025", "dim": "cip2", "metric": "change_base", "page": "overview", "field": "All fields", "rview": "bars", "gunit": "pct", "ovtab": "compact", "md": "out", "stu": "dom", "ovcol": "value", "ovview": "heat", "fmeasure": "total", "fmodel": "damped", "fhold": "no", "excl": "", "gorder": "strips,table,trend", "forder": "chart,table", "hcmode": "heads", "gview": "inst", "gfld": "", "gprog": "", "fporder": "chart", "rcall": "no", "rorder": "chart", "runit": "pct", "stem": "no"}),
     w("set", "datasets", "cip2", data={
         "title": "Headcount by field of study",
         "description": "Headcount for each institution, study level and fiscal year (2012-13 to 2024-25) by 2-digit CIP series, rolled up from cip.sas7bdat's "
@@ -287,8 +287,10 @@ html = f"""<meta name="dash-one-writer">
       <label class="ux-field ux-field-wide">Field of study <select id="f-field" class="ux-field-select" data-draw="field-select" data-source="totals group_totals"></select></label>
       <label class="ux-field">Citizenship <select id="f-citizen" class="ux-subset" data-draw="subset-select" data-subset="citizen" data-source="totals"></select></label>
       <label class="ux-field" style="display:none">Gender <select id="f-gender" class="ux-subset" data-draw="subset-select" data-subset="gender" data-source="totals"></select></label>
+      <div class="ux-field ux-stem-cell" title="Count only students in STEM programs (Statistics Canada’s STEM grouping of programs) on every page"><span class="ux-stem-lab">Programs</span><label class="ux-gtoggle"><input type="checkbox" id="f-stem"> STEM fields only</label></div>
       <div class="ux-field ux-reset-cell"><button class="ux-btn ux-reset" type="button">Reset</button></div>
     </div>
+    <p class="ux-note ux-stem-on" hidden><b>STEM fields only:</b> every figure counts only students in STEM programs (science, technology, engineering, mathematics and computer science), as Statistics Canada’s STEM and BHASE grouping of programs defines them. Health, psychology, business and the social sciences are not STEM there. Univ share is then the share of Ontario’s STEM students. International share and domestic and international growth aren’t available, since the data on international students isn’t broken down by program.</p>
     <!-- Slim bar that stays at the top once the filters scroll out of view: the current selection + a way back. -->
     <div class="ux-fbar-wrap"><div class="ux-fbar" hidden><p class="ux-fbar-t"></p><button class="ux-btn ux-fbar-go" type="button">Change filters ↑</button></div></div>
 
@@ -316,7 +318,7 @@ html = f"""<meta name="dash-one-writer">
             <table class="ux-table ux-glance-table" id="table-glance" data-rows="glance-rows" data-default-sort="headcount" data-source="totals group_totals peer_groups">
               <thead><tr class="ux-colgroups">
                 <th></th>
-                <th class="ux-colgroup" colspan="5">For the selected year <span class="ux-colgroup-yr"></span></th>
+                <th class="ux-colgroup" colspan="6">For the selected year <span class="ux-colgroup-yr"></span></th>
                 <th class="ux-colgroup ux-colgroup-start" colspan="3">Since 2012-13</th>
               </tr><tr>
                 <th data-field="institution"><button class="ux-sort" data-sort="institution">University</button></th>
@@ -324,6 +326,7 @@ html = f"""<meta name="dash-one-writer">
                 <th class="ux-num" data-glance="gap" data-label="Gap" title="The university’s headcount less York’s, in the selected year"><button class="ux-sort" data-sort="gap">Gap</button></th>
                 <th class="ux-num" data-glance="ushare" data-label="Univ share"><button class="ux-sort" data-sort="ushare">Univ share</button></th>
                 <th class="ux-num" data-glance="grad" data-label="Grad share"><button class="ux-sort" data-sort="grad">Grad share</button></th>
+                <th class="ux-num" data-glance="stem" data-label="STEM share" title="Students in STEM programs (Statistics Canada’s STEM grouping) out of all students"><button class="ux-sort" data-sort="stem">STEM share</button></th>
                 <th class="ux-num" data-glance="intl" data-label="Intl share"><button class="ux-sort" data-sort="intl">Intl share</button></th>
                 <th class="ux-num ux-colgroup-start" data-glance="tgrowth" data-label="Total growth"><button class="ux-sort" data-sort="tgrowth">Total growth</button></th>
                 <th class="ux-num" data-glance="dgrowth" data-label="Domestic growth"><button class="ux-sort" data-sort="dgrowth">Domestic growth</button></th>
@@ -334,7 +337,7 @@ html = f"""<meta name="dash-one-writer">
           </div>
         </div>
         <div class="ux-card" id="glance-trend-card" data-gcard="trend">
-          <div class="ux-ghead"><h2>Seven measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
+          <div class="ux-ghead"><h2><span class="ux-nmeasures">Eight</span> measures over time</h2><span class="ux-gmoves"><button class="ux-btn ux-gmove" type="button" data-dir="top" title="Move this card to the top">⤒ Move to top</button><button class="ux-btn ux-gmove" type="button" data-dir="-1" title="Move this card up">↑ Move up</button><button class="ux-btn ux-gmove" type="button" data-dir="1" title="Move this card down">↓ Move down</button></span></div>
           <div class="ux-trends dash-skeleton" data-draw="ov-trends" data-source="totals group_totals peer_groups"></div>
         </div>
       </div>
@@ -521,7 +524,7 @@ with open(os.path.join(OUT, "writes.json"), "w", encoding="utf-8") as f:
 print("page bytes:", len(basic_html.encode()), "writes:", len(writes))
 
 import shutil
-ids = ["status", "peer_groups", "medical"] + [d for d, *_ in DIMS]
+ids = ["status", "peer_groups", "medical", "stem", "stem_codes"] + [d for d, *_ in DIMS]
 params = next(e["data"] for e in writes if e["collection"] == "dash" and e["doc_id"] == "params")
 
 
