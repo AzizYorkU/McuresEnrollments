@@ -23,19 +23,19 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 main { max-width: 1120px; margin: 0 auto; padding: 0 20px 60px; }
-header.hero { padding: 40px 0 18px; }
+header.hero { padding: 18px 0 10px; }
 .kicker { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink2); font-weight: 600; }
-h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 10px; letter-spacing: -.01em; }
+h1 { font-size: 28px; line-height: 1.15; margin: 4px 0 6px; letter-spacing: -.01em; }
 h1 em { font-style: normal; color: var(--york); }
-.lede { font-size: 17px; color: var(--ink2); max-width: 760px; margin: 0; }
+.lede { font-size: 15px; color: var(--ink2); max-width: 760px; margin: 0; }
 h2 { font-size: 22px; margin: 0 0 4px; }
 .sub { color: var(--ink2); margin: 0 0 16px; }
 section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 18px 0; }
 section { position: relative; scroll-margin-top: 120px; }
-.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
-.toc button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px 6px 6px; font: inherit; font-size: 14px; cursor: pointer; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.toc button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 3px 12px 3px 4px; font: inherit; font-size: 13px; cursor: pointer; }
 .toc button:hover { background: var(--chip); }
-.toc button b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--chip); font-size: 12px; }
+.toc button b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--chip); font-size: 12px; }
 .toc button[aria-current="true"] { border-color: var(--york); color: var(--york); font-weight: 600; }
 .toc button[aria-current="true"] b { background: var(--york); color: var(--panel); }
 .mv { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
@@ -48,14 +48,14 @@ section.moved { animation: flash .6s ease-out; }
 .num { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--panel); text-align: center; line-height: 28px; font-size: 14px; font-weight: 700; margin-right: 8px; vertical-align: 2px; }
 
 /* filter bar */
-.filters { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.filters { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 7px 20px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .fg { display: flex; flex-direction: column; gap: 3px; }
 .fg > span { font-size: 11.5px; color: var(--ink2); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 2px; }
-.seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 5px 11px; border-radius: 6px; cursor: pointer; }
+.seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--panel); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 600; }
-select { font: inherit; font-size: 13.5px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); max-width: 300px; }
-.reset { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+select { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); width: 210px; }
+.reset { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .showing { flex-basis: 100%; font-size: 13px; color: var(--ink2); }
 .showing b { color: var(--ink); }
 
@@ -115,9 +115,9 @@ footer li { margin: 3px 0; }
   <h1>Ontario grew by a quarter. <em>York stood still.</em></h1>
   <p class="lede">York University among the five largest universities in Ontario: where it stood in 2012-13, how it has done since, and why flat enrolment leads to budget cuts.</p>
   <ul class="toc" id="toc" aria-label="Pick a section to show first">
-    <li><button type="button" data-s="s1"><b>1</b>Where York stood in 2012-13</button></li>
-    <li><button type="button" data-s="s2"><b>2</b>How York has done since</button></li>
-    <li><button type="button" data-s="s3"><b>3</b>Share of Ontario students</button></li>
+    <li><button type="button" data-s="s1"><b>1</b>Position in 2012-13</button></li>
+    <li><button type="button" data-s="s2"><b>2</b>Growth since 2012-13</button></li>
+    <li><button type="button" data-s="s3"><b>3</b>Share of Ontario</button></li>
     <li><button type="button" data-s="s4"><b>4</b>Where York lost ground</button></li>
     <li><button type="button" data-s="sf"><b>5</b>Forecast to 2029-30</button></li>
     <li><button type="button" data-s="s5"><b>6</b>Costs kept growing</button></li>
@@ -125,12 +125,11 @@ footer li { margin: 3px 0; }
 </header>
 
 <div class="filters" id="filters">
-  <div class="fg"><span>Study level</span><div class="seg" data-k="level"></div></div>
-  <div class="fg"><span>STEM</span><div class="seg" data-k="area"></div></div>
-  <div class="fg"><span>Field of study</span><select id="f-field"></select></div>
-  <div class="fg"><span>Program</span><select id="f-prog"></select></div>
+  <div class="seg" data-k="level" role="group" aria-label="Study level"></div>
+  <div class="seg" data-k="area" role="group" aria-label="STEM"></div>
+  <select id="f-field" aria-label="Field of study" title="Field of study"></select>
+  <select id="f-prog" aria-label="Program" title="Program"></select>
   <button class="reset" id="f-reset" type="button">Reset</button>
-  <div class="showing" id="showing"></div>
 </div>
 
 <div id="cards">
@@ -209,8 +208,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const zeros = () => new Array(NY).fill(0);
 
 // ---------------- state & filters ----------------
-const LEVELS = [['All levels', 'All'], ['Undergraduate', 'Undergrad'], ['Graduate', 'Grad']];
-const AREAS = [['all', 'All'], ['stem', 'STEM'], ['non', 'Non-STEM']];
+const LEVELS = [['All levels', 'All levels'], ['Undergraduate', 'Undergrad'], ['Graduate', 'Grad']];
+const AREAS = [['all', 'STEM + non-STEM'], ['stem', 'STEM'], ['non', 'Non-STEM']];
 const S = { level: 'All levels', area: 'all', field: '', prog: '' };
 (() => { const q = new URLSearchParams(location.search); for (const k in S) if (q.get(k)) S[k] = q.get(k); })();
 const save = () => { const q = new URLSearchParams(); for (const k in S) if (S[k] && !(k === 'level' && S[k] === 'All levels') && !(k === 'area' && S[k] === 'all')) q.set(k, S[k]); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); };
@@ -244,6 +243,7 @@ function buildFilters() {
   const progs = Object.keys(pm).filter(progOk).sort((a, b) => pm[a][0].localeCompare(pm[b][0]));
   const py = (c) => { const s = (D.progs[c] && D.progs[c][S.level] && D.progs[c][S.level].York) || zeros(); return s[NY - 1]; };
   fpg.innerHTML = `<option value="">${S.field ? 'All programs in this field' : 'All programs'}</option>` + progs.map((c) => `<option value="${c}"${c === S.prog ? ' selected' : ''}>${esc(pm[c][0])} (${fmt(py(c))})</option>`).join('');
+  ff.title = ff.selectedOptions[0]?.text || 'Field of study'; fpg.title = fpg.selectedOptions[0]?.text || 'Program';
   ff.onchange = () => { S.field = ff.value; S.prog = ''; render(); };
   fpg.onchange = () => { S.prog = fpg.value; if (S.prog) S.field = pm[S.prog][1]; render(); };
   document.getElementById('f-reset').onclick = () => { Object.assign(S, { level: 'All levels', area: 'all', field: '', prog: '' }); render(); };
@@ -359,7 +359,6 @@ function hbars(host, items, opts) {
 function render() {
   save(); buildFilters();
   const scope = scopeName();
-  document.getElementById('showing').innerHTML = 'Showing: <b>' + scope.map(esc).join(' · ') + '</b> · top 5 universities and all of Ontario';
   const ser = Object.fromEntries([...ENT, ONT].map((e) => [e, series(e)]));
   const peers = ENT.filter((e) => e !== 'York');
   const peerSum = Y.map((_, i) => peers.reduce((s, e) => s + ser[e][i], 0));
