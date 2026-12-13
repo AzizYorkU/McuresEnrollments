@@ -31,6 +31,14 @@ h1 em { font-style: normal; color: var(--york); }
 h2 { font-size: 22px; margin: 0 0 4px; }
 .sub { color: var(--ink2); margin: 0 0 16px; }
 section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 18px 0; }
+section { position: relative; scroll-margin-top: 120px; }
+.mv { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
+.mv button { display: grid; place-items: center; width: 32px; height: 30px; border: 1px solid var(--line); background: var(--panel); color: var(--ink2); border-radius: 7px; font-size: 15px; line-height: 1; cursor: pointer; }
+.mv button:hover:not(:disabled) { background: var(--chip); color: var(--ink); }
+.mv button:disabled { opacity: .35; cursor: default; }
+section h2 { padding-right: 120px; }
+section.moved { animation: flash .6s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 3px var(--york); } to { box-shadow: 0 0 0 3px transparent; } }
 .num { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--panel); text-align: center; line-height: 28px; font-size: 14px; font-weight: 700; margin-right: 8px; vertical-align: 2px; }
 
 /* filter bar */
@@ -111,6 +119,7 @@ footer li { margin: 3px 0; }
   <div class="showing" id="showing"></div>
 </div>
 
+<div id="cards">
 <section id="s1">
   <h2><span class="num">1</span>Where York stood in 2012-13</h2>
   <p class="sub">Students (headcount) at the five largest Ontario universities, ranked.</p>
@@ -153,6 +162,8 @@ footer li { margin: 3px 0; }
   <div class="callout">A university's costs are paid for mostly by its students. York's costs rose for more than a decade while its students did not, and Ontario's domestic tuition was cut by 10% in 2019 and has been frozen since. <b>The budget cuts now felt across every department are the natural result.</b></div>
   <p class="note">Detailed figures on space (COU facilities inventory), staffing and salaries will follow in the next presentation.</p>
 </section>
+
+</div>
 
 <footer>
   <b>Sources and notes</b>
@@ -413,6 +424,35 @@ function drill() {
   document.getElementById('s4-note').textContent = rows.length ? `York lost share in ${lost} of ${rows.length} ${byProg ? 'programs' : 'fields'}. "Students lost" = York's 2012-13 share of Ontario students in that ${byProg ? 'program' : 'field'} × Ontario's 2024-25 students, minus York's 2024-25 students. Green = York gained share.` : '';
 }
 
+// Move buttons on each section: to top, up, down. The order is kept in this browser (localStorage).
+(() => {
+  const box = document.getElementById('cards'), KEY = 'glance-order';
+  const secs = () => [...box.querySelectorAll(':scope > section')];
+  const saveOrder = () => { try { localStorage.setItem(KEY, secs().map((x) => x.id).join(',')); } catch (e) {} };
+  const sync = () => secs().forEach((x, i, a) => { const [t, u, d] = x.querySelectorAll('.mv button'); t.disabled = u.disabled = i === 0; d.disabled = i === a.length - 1; });
+  try { const o = (localStorage.getItem(KEY) || '').split(','); o.forEach((id) => { const x = document.getElementById(id); if (x && x.parentNode === box) box.appendChild(x); }); secs().filter((x) => !o.includes(x.id)).forEach((x) => box.appendChild(x)); } catch (e) {}
+  for (const x of secs()) {
+    const bar = document.createElement('div'); bar.className = 'mv';
+    const ic = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    bar.innerHTML = `<button type="button" data-m="top" title="Move to top" aria-label="Move to top">${ic('<path d="M3 2.5h10M8 13.5V5.5M4.5 9 8 5.5 11.5 9"/>')}</button>` +
+      `<button type="button" data-m="up" title="Move up" aria-label="Move up">${ic('<path d="M8 13V3M4 7l4-4 4 4"/>')}</button>` +
+      `<button type="button" data-m="down" title="Move down" aria-label="Move down">${ic('<path d="M8 3v10M4 9l4 4 4-4"/>')}</button>`;
+    bar.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      const m = b.dataset.m;
+      if (m === 'top') box.insertBefore(x, box.firstElementChild);
+      else if (m === 'up') box.insertBefore(x, x.previousElementSibling);
+      else if (x.nextElementSibling) box.insertBefore(x.nextElementSibling, x);
+      saveOrder(); sync();
+      x.classList.remove('moved'); void x.offsetWidth; x.classList.add('moved');
+      x.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    x.prepend(bar);
+  }
+  sync();
+  // Reset also restores the original order.
+  document.getElementById('f-reset').addEventListener('click', () => { ['s1', 's2', 's3', 's4', 's5'].forEach((id) => box.appendChild(document.getElementById(id))); try { localStorage.removeItem(KEY); } catch (e) {} sync(); });
+})();
 render();
 </script>
 </body>
