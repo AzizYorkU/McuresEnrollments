@@ -32,6 +32,12 @@ h2 { font-size: 22px; margin: 0 0 4px; }
 .sub { color: var(--ink2); margin: 0 0 16px; }
 section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 18px 0; }
 section { position: relative; scroll-margin-top: 120px; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.toc button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px 6px 6px; font: inherit; font-size: 14px; cursor: pointer; }
+.toc button:hover { background: var(--chip); }
+.toc button b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--chip); font-size: 12px; }
+.toc button[aria-current="true"] { border-color: var(--york); color: var(--york); font-weight: 600; }
+.toc button[aria-current="true"] b { background: var(--york); color: var(--panel); }
 .mv { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
 .mv button { display: grid; place-items: center; width: 32px; height: 30px; border: 1px solid var(--line); background: var(--panel); color: var(--ink2); border-radius: 7px; font-size: 15px; line-height: 1; cursor: pointer; }
 .mv button:hover:not(:disabled) { background: var(--chip); color: var(--ink); }
@@ -108,6 +114,13 @@ footer li { margin: 3px 0; }
   <div class="kicker">Ontario university enrolment, 2012-13 to 2024-25</div>
   <h1>Ontario grew by a quarter. <em>York stood still.</em></h1>
   <p class="lede">York University among the five largest universities in Ontario: where it stood in 2012-13, how it has done since, and why flat enrolment leads to budget cuts.</p>
+  <ul class="toc" id="toc" aria-label="Pick a section to show first">
+    <li><button type="button" data-s="s1"><b>1</b>Where York stood in 2012-13</button></li>
+    <li><button type="button" data-s="s2"><b>2</b>How York has done since</button></li>
+    <li><button type="button" data-s="s3"><b>3</b>Share of Ontario students</button></li>
+    <li><button type="button" data-s="s4"><b>4</b>Where York lost ground</button></li>
+    <li><button type="button" data-s="s5"><b>5</b>Costs kept growing</button></li>
+  </ul>
 </header>
 
 <div class="filters" id="filters">
@@ -160,7 +173,6 @@ footer li { margin: 3px 0; }
   <h2><span class="num">5</span>Costs kept growing. Students did not.</h2>
   <p class="big">While enrolment stood still, York kept growing in every other way: more <span class="y">campus space</span>, more <span class="y">teaching staff</span>, more <span class="y">administrative staff</span> and a larger <span class="y">salary bill</span>.</p>
   <div class="callout">A university's costs are paid for mostly by its students. York's costs rose for more than a decade while its students did not, and Ontario's domestic tuition was cut by 10% in 2019 and has been frozen since. <b>The budget cuts now felt across every department are the natural result.</b></div>
-  <p class="note">Detailed figures on space (COU facilities inventory), staffing and salaries will follow in the next presentation.</p>
 </section>
 
 </div>
@@ -423,7 +435,12 @@ function drill() {
   const box = document.getElementById('cards'), KEY = 'glance-order';
   const secs = () => [...box.querySelectorAll(':scope > section')];
   const saveOrder = () => { try { localStorage.setItem(KEY, secs().map((x) => x.id).join(',')); } catch (e) {} };
-  const sync = () => secs().forEach((x, i) => { x.querySelector('.mv button').disabled = i === 0; });
+  const sync = () => {
+    secs().forEach((x, i) => { x.querySelector('.mv button').disabled = i === 0; });
+    const first = secs()[0].id; document.querySelectorAll('#toc button').forEach((b) => b.setAttribute('aria-current', b.dataset.s === first));
+  };
+  const toTop = (x) => { box.insertBefore(x, box.firstElementChild); saveOrder(); sync(); x.classList.remove('moved'); void x.offsetWidth; x.classList.add('moved'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  document.getElementById('toc').onclick = (e) => { const b = e.target.closest('button'); if (b) toTop(document.getElementById(b.dataset.s)); };
   try { const o = (localStorage.getItem(KEY) || '').split(','); o.forEach((id) => { const x = document.getElementById(id); if (x && x.parentNode === box) box.appendChild(x); }); secs().filter((x) => !o.includes(x.id)).forEach((x) => box.appendChild(x)); } catch (e) {}
   for (const x of secs()) {
     const bar = document.createElement('div'); bar.className = 'mv';
@@ -431,10 +448,7 @@ function drill() {
     bar.innerHTML = `<button type="button" data-m="top" title="Move to top" aria-label="Move to top">${ic('<path d="M3 2.5h10M8 13.5V5.5M4.5 9 8 5.5 11.5 9"/>')}</button>`;
     bar.onclick = (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      box.insertBefore(x, box.firstElementChild);
-      saveOrder(); sync();
-      x.classList.remove('moved'); void x.offsetWidth; x.classList.add('moved');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toTop(x);
     };
     x.prepend(bar);
   }
