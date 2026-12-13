@@ -172,8 +172,7 @@ footer li { margin: 3px 0; }
 
 <section id="sf">
   <h2><span class="num">5</span>Where the trend leads: 2029-30</h2>
-  <p class="sub">Students at the top 5 universities, actual to 2024-25 and forecast to 2029-30 with a damped trend.</p>
-  <div class="fg" style="margin:0 0 14px;align-items:flex-start"><span style="font-size:11.5px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.05em">Trend fitted on</span><div class="seg" id="f-from"></div></div>
+  <p class="sub">Students at the top 5 universities, actual to 2024-25 and forecast to 2029-30 with a damped trend fitted on all years since 2012-13.</p>
   <p class="big" id="sf-big"></p>
   <div class="tiles" id="sf-tiles"></div>
   <div class="legend"><span><i style="border-color:var(--york)"></i>York</span><span><i style="border-color:var(--peer)"></i>Other top 5 universities</span><span><i style="border-color:var(--ink2);border-top-style:dashed"></i>Forecast</span></div>
@@ -445,8 +444,7 @@ function drill() {
 }
 
 // ---------------- 5. damped trend forecast ----------------
-const H = 5, FROMS = [[0, 'All years since 2012-13'], [5, 'Last 8 years (since 2017-18)']];
-let fFrom = +(new URLSearchParams(location.search).get('from') || 0);
+const H = 5; // forecast years; the trend is fitted on all years since 2012-13
 const FY = [...Y.map(yl), ...Array.from({ length: H }, (_, h) => { const a = +Y[NY - 1].slice(0, 4) + h + 1; return a + '-' + String(a + 1).slice(2); })];
 // Holt's additive damped trend; alpha, beta, phi by grid search on one-step-ahead squared error.
 function damped(y) {
@@ -462,11 +460,8 @@ function damped(y) {
   return out;
 }
 function forecast() {
-  const seg = document.getElementById('f-from');
-  seg.innerHTML = FROMS.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${fFrom === v}">${l}</button>`).join('');
-  seg.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; fFrom = +b.dataset.v; const q = new URLSearchParams(location.search); if (fFrom) q.set('from', fFrom); else q.delete('from'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); forecast(); };
   const act = Object.fromEntries(ENT.map((e) => [e, series(e)]));
-  const full = Object.fromEntries(ENT.map((e) => [e, [...act[e], ...damped(act[e].slice(fFrom))]]));
+  const full = Object.fromEntries(ENT.map((e) => [e, [...act[e], ...damped(act[e])]]));
   const N = FY.length, rankAt = (i) => ENT.slice().sort((a, b) => full[b][i] - full[a][i]);
   const ranks = FY.map((_, i) => rankAt(i));
   const yr = (i) => ranks[i].indexOf('York') + 1, r0 = yr(NY - 1), rN = yr(N - 1);
