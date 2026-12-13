@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>York University: standing still while Ontario grew</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #faf9f6; --panel: #ffffff; --ink: #1f1e1b; --ink2: #66635b; --line: #e3e0d8; --grid: #ece9e2; --axis: #b9b5ab;
+  --york: #d0342c; --york-soft: #f6d9d6; --peer: #8f8a80; --peer-soft: #d6d2c9; --ont: #3b6ea8;
+  --up: #2f7a3e; --down: #b3372d; --chip: #f1efe9;
+  --shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #1b1a18; --panel: #252421; --ink: #ecebe6; --ink2: #a29f96; --line: #3a3833; --grid: #33312d; --axis: #5a574f;
+    --york: #f0625a; --york-soft: #4a2826; --peer: #8d897f; --peer-soft: #4a4740; --ont: #6f9fd8;
+    --up: #6cc07c; --down: #ec7b70; --chip: #302e2a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 0 20px 60px; }
+header.hero { padding: 40px 0 18px; }
+.kicker { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink2); font-weight: 600; }
+h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 10px; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--york); }
+.lede { font-size: 17px; color: var(--ink2); max-width: 760px; margin: 0; }
+h2 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--ink2); margin: 0 0 16px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 18px 0; }
+.num { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--panel); text-align: center; line-height: 28px; font-size: 14px; font-weight: 700; margin-right: 8px; vertical-align: 2px; }
+
+/* filter bar */
+.filters { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.fg { display: flex; flex-direction: column; gap: 3px; }
+.fg > span { font-size: 11.5px; color: var(--ink2); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 2px; }
+.seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; padding: 5px 11px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 600; }
+select { font: inherit; font-size: 13.5px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); max-width: 300px; }
+.reset { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.showing { flex-basis: 100%; font-size: 13px; color: var(--ink2); }
+.showing b { color: var(--ink); }
+
+/* stat tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 4px 0 20px; }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.tile .t { font-size: 13px; color: var(--ink2); }
+.tile .v { font-size: 34px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
+.tile .d { font-size: 13px; color: var(--ink2); }
+.tile.york { border-color: var(--york); background: color-mix(in srgb, var(--york-soft) 45%, var(--panel)); }
+.tile.york .v { color: var(--york); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } h1 { font-size: 27px; } }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ctitle { font-weight: 600; margin: 0 0 6px; }
+svg text { fill: var(--ink2); font-size: 12px; }
+svg .lbl { fill: var(--ink); font-size: 13px; }
+svg .lbl.york, svg .val.york { fill: var(--york); font-weight: 700; }
+svg .val { fill: var(--ink); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+svg .gridl { stroke: var(--grid); }
+svg .zero { stroke: var(--axis); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; min-width: 170px; opacity: 0; transition: opacity .1s; z-index: 3; }
+.tip .h { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+.tip .r.y { color: var(--york); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink2); margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+th { font-size: 12px; color: var(--ink2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+th:first-child, td:first-child { text-align: left; }
+tr.york td { color: var(--york); font-weight: 700; background: color-mix(in srgb, var(--york-soft) 35%, transparent); }
+tr.ont td { color: var(--ink2); font-style: italic; }
+td.pos { color: var(--up); } td.neg { color: var(--down); }
+tr.york td.pos, tr.york td.neg { color: inherit; }
+.drill tbody tr { cursor: pointer; }
+.drill tbody tr:hover td { background: var(--chip); }
+.drill td:first-child { max-width: 360px; }
+.bar-in { display: inline-block; height: 8px; border-radius: 2px; vertical-align: middle; }
+.callout { border-left: 4px solid var(--york); background: color-mix(in srgb, var(--york-soft) 40%, var(--panel)); padding: 14px 18px; border-radius: 0 10px 10px 0; font-size: 16px; margin: 18px 0 0; }
+.callout b { color: var(--york); }
+.note { font-size: 12.5px; color: var(--ink2); margin-top: 10px; }
+.empty { color: var(--ink2); padding: 30px; text-align: center; }
+footer { font-size: 12.5px; color: var(--ink2); padding: 10px 4px; }
+footer li { margin: 3px 0; }
+.big { font-size: 20px; font-weight: 600; margin: 0 0 14px; max-width: 820px; }
+.big .y { color: var(--york); }
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div class="kicker">Ontario university enrolment, 2012-13 to 2024-25</div>
+  <h1>Ontario grew by a quarter. <em>York stood still.</em></h1>
+  <p class="lede">York University among the five largest universities in Ontario: where it stood in 2012-13, how it has done since, and why flat enrolment leads to budget cuts.</p>
+</header>
+
+<div class="filters" id="filters">
+  <div class="fg"><span>Study level</span><div class="seg" data-k="level"></div></div>
+  <div class="fg"><span>STEM</span><div class="seg" data-k="area"></div></div>
+  <div class="fg"><span>Field of study</span><select id="f-field"></select></div>
+  <div class="fg"><span>Program</span><select id="f-prog"></select></div>
+  <button class="reset" id="f-reset" type="button">Reset</button>
+  <div class="showing" id="showing"></div>
+</div>
+
+<section id="s1">
+  <h2><span class="num">1</span>Where York stood in 2012-13</h2>
+  <p class="sub">Students (headcount) at the five largest Ontario universities, ranked.</p>
+  <p class="big" id="s1-big"></p>
+  <div class="grid2">
+    <div><p class="ctitle" id="s1-t0"></p><div class="chart" id="rank0"></div></div>
+    <div><p class="ctitle" id="s1-t1"></p><div class="chart" id="rank1"></div></div>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="num">2</span>How York has done since 2012-13</h2>
+  <p class="sub">Change in students since 2012-13, for each university and for all of Ontario.</p>
+  <div class="tiles" id="s2-tiles"></div>
+  <div class="legend" id="s2-legend"></div>
+  <div class="chart" id="growth"></div>
+  <table id="s2-table" style="margin-top:18px"></table>
+</section>
+
+<section id="s3">
+  <h2><span class="num">3</span><span id="s3-h">York's share of Ontario students has shrunk</span></h2>
+  <p class="sub">Each university's students as a % of all students at Ontario universities.</p>
+  <div class="tiles" id="s3-tiles"></div>
+  <div class="grid2">
+    <div><p class="ctitle">York's share of Ontario students</p><div class="chart" id="share"></div></div>
+    <div><p class="ctitle">Share of Ontario students, top 5</p><table id="s3-table"></table></div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="num">4</span>Where York lost ground</h2>
+  <p class="sub" id="s4-sub"></p>
+  <table class="drill" id="s4-table"></table>
+  <p class="note" id="s4-note"></p>
+</section>
+
+<section id="s5">
+  <h2><span class="num">5</span>Costs kept growing. Students did not.</h2>
+  <p class="big">While enrolment stood still, York kept growing in every other way: more <span class="y">campus space</span>, more <span class="y">teaching staff</span>, more <span class="y">administrative staff</span> and a larger <span class="y">salary bill</span>.</p>
+  <div class="callout">A university's costs are paid for mostly by its students. York's costs rose for more than a decade while its students did not, and Ontario's domestic tuition was cut by 10% in 2019 and has been frozen since. <b>The budget cuts now felt across every department are the natural result.</b></div>
+  <p class="note">Detailed figures on space (COU facilities inventory), staffing and salaries will follow in the next presentation.</p>
+</section>
+
+<footer>
+  <b>Sources and notes</b>
+  <ul>
+    <li>Students: Ontario university enrolment headcount by institution, fiscal 2012-13 to 2024-25 (the SAS files behind the York vs Ontario Peers dashboard). Headcounts include medical students and residents. "Top 5" = the five largest Ontario universities by 2024-25 headcount: Toronto, York, Western, Ottawa and Waterloo. "Ontario" = all Ontario universities.</li>
+    <li>STEM follows Statistics Canada's CIP 2021 STEM / BHASE variant. Fields are 2-digit CIP series; programs are 6-digit CIP codes York has had students in, so each program compares like with like across universities.</li>
+  </ul>
+</footer>
+</main>
+
+<script>
+const D = /*DATA*/null;
+const Y = D.years, NY = Y.length, ENT = ['York', 'Toronto', 'Western', 'Ottawa', 'Waterloo'], ONT = 'All institutions';
+const yl = (y) => y.slice(0, 4) + '-' + y.slice(7, 9);
+const fmt = (n) => n == null ? '–' : Math.round(n).toLocaleString('en-CA');
+const pct = (a, b) => (a > 0 ? (b / a - 1) * 100 : null);
+const fp = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
+const fpp = (v) => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' pts';
+const fs = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
+const cls = (v) => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const zeros = () => new Array(NY).fill(0);
+
+// ---------------- state & filters ----------------
+const LEVELS = [['All levels', 'All'], ['Undergraduate', 'Undergrad'], ['Graduate', 'Grad']];
+const AREAS = [['all', 'All'], ['stem', 'STEM'], ['non', 'Non-STEM']];
+const S = { level: 'All levels', area: 'all', field: '', prog: '' };
+(() => { const q = new URLSearchParams(location.search); for (const k in S) if (q.get(k)) S[k] = q.get(k); })();
+const save = () => { const q = new URLSearchParams(); for (const k in S) if (S[k] && !(k === 'level' && S[k] === 'All levels') && !(k === 'area' && S[k] === 'all')) q.set(k, S[k]); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); };
+
+const pm = D.prog_meta, fmeta = D.field_meta;
+function progOk(code) { const m = pm[code]; return m && (!S.field || m[1] === S.field) && (S.area === 'all' || (S.area === 'stem') === m[2]); }
+function fieldOk(c) { const m = fmeta[c]; return S.area === 'all' || (S.area === 'stem' ? m[1] : m[2]); }
+
+// Students for one entity under the current filters, per year.
+function series(ent, st = S) {
+  const lv = st.level, get = (o) => (o && o[lv] && o[lv][ent]) || zeros();
+  if (st.prog) return get(D.progs[st.prog]).slice();
+  if (st.field) {
+    const all = get(D.fields[st.field]), stem = get(D.fields_stem[st.field]);
+    return st.area === 'all' ? all.slice() : st.area === 'stem' ? stem.slice() : all.map((v, i) => v - stem[i]);
+  }
+  const tot = (D.tot[lv] && D.tot[lv][ent]) || zeros(), stem = (D.stem[lv] && D.stem[lv][ent]) || zeros();
+  return st.area === 'all' ? tot.slice() : st.area === 'stem' ? stem.slice() : tot.map((v, i) => v - stem[i]);
+}
+
+function buildFilters() {
+  for (const seg of document.querySelectorAll('.seg')) {
+    const k = seg.dataset.k, opts = k === 'level' ? LEVELS : AREAS;
+    seg.innerHTML = opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${S[k] === v}">${l}</button>`).join('');
+    seg.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S[k] = b.dataset.v; if (k === 'area') { if (S.field && !fieldOk(S.field)) S.field = ''; if (S.prog && !progOk(S.prog)) S.prog = ''; } render(); };
+  }
+  const ff = document.getElementById('f-field'), fpg = document.getElementById('f-prog');
+  const fy = (c) => { const s = (D.fields[c] && D.fields[c][S.level] && D.fields[c][S.level].York) || zeros(); return s[NY - 1]; };
+  const fields = Object.keys(fmeta).filter(fieldOk).sort((a, b) => fmeta[a][0].localeCompare(fmeta[b][0]));
+  ff.innerHTML = '<option value="">All fields</option>' + fields.map((c) => `<option value="${c}"${c === S.field ? ' selected' : ''}>${esc(fmeta[c][0])} (${fmt(fy(c))} at York)</option>`).join('');
+  const progs = Object.keys(pm).filter(progOk).sort((a, b) => pm[a][0].localeCompare(pm[b][0]));
+  const py = (c) => { const s = (D.progs[c] && D.progs[c][S.level] && D.progs[c][S.level].York) || zeros(); return s[NY - 1]; };
+  fpg.innerHTML = `<option value="">${S.field ? 'All programs in this field' : 'All programs'}</option>` + progs.map((c) => `<option value="${c}"${c === S.prog ? ' selected' : ''}>${esc(pm[c][0])} (${fmt(py(c))})</option>`).join('');
+  ff.onchange = () => { S.field = ff.value; S.prog = ''; render(); };
+  fpg.onchange = () => { S.prog = fpg.value; if (S.prog) S.field = pm[S.prog][1]; render(); };
+  document.getElementById('f-reset').onclick = () => { Object.assign(S, { level: 'All levels', area: 'all', field: '', prog: '' }); render(); };
+}
+
+function scopeName(st = S) {
+  const parts = [];
+  parts.push(st.level === 'All levels' ? 'all students' : st.level === 'Undergraduate' ? 'undergraduates' : 'graduate students');
+  if (st.area !== 'all') parts.push(st.area === 'stem' ? 'STEM' : 'non-STEM');
+  if (st.prog) parts.push(pm[st.prog][0]); else if (st.field) parts.push(fmeta[st.field][0]);
+  return parts;
+}
+
+// ---------------- tooltip ----------------
+function tip(host) {
+  let t = host.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; host.appendChild(t); }
+  return {
+    show(html, x, y) { t.innerHTML = html; t.style.opacity = 1; const w = t.offsetWidth, hw = host.clientWidth; t.style.left = Math.min(Math.max(0, x + 14), hw - w) + 'px'; t.style.top = Math.max(0, y - 10) + 'px'; if (x + 14 + w > hw) t.style.left = Math.max(0, x - w - 14) + 'px'; },
+    hide() { t.style.opacity = 0; },
+  };
+}
+
+// ---------------- charts ----------------
+const ORDER = (vals) => ENT.slice().sort((a, b) => vals[b] - vals[a]);
+
+function rankBars(host, yi, title) {
+  host.innerHTML = '';
+  const vals = Object.fromEntries(ENT.map((e) => [e, series(e)[yi]]));
+  const ord = ORDER(vals), max = Math.max(1, ...ord.map((e) => vals[e]));
+  const W = 520, rowH = 40, L = 112, R = 70, H = ord.length * rowH + 6;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title }, host);
+  const tp = tip(host);
+  ord.forEach((e, i) => {
+    const y = i * rowH + 6, w = Math.max(vals[e] > 0 ? 3 : 0, (vals[e] / max) * (W - L - R)), yo = e === 'York';
+    el('text', { x: 0, y: y + 19, class: 'lbl' + (yo ? ' york' : '') }, svg).textContent = `${i + 1}. ${e}`;
+    const r = el('rect', { x: L, y: y + 4, width: w, height: 22, rx: 4, fill: yo ? 'var(--york)' : 'var(--peer-soft)' }, svg);
+    el('text', { x: L + w + 8, y: y + 19, class: 'val' + (yo ? ' york' : '') }, svg).textContent = fmt(vals[e]);
+    const hit = el('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, svg);
+    hit.onmousemove = (ev) => { const b = host.getBoundingClientRect(); tp.show(`<div class="h">${e}, ${yl(Y[yi])}</div><div class="r${yo ? ' y' : ''}"><span>Students</span><span>${fmt(vals[e])}</span></div><div class="r"><span>Rank among top 5</span><span>${i + 1}</span></div>`, ev.clientX - b.left, ev.clientY - b.top); };
+    hit.onmouseleave = tp.hide;
+  });
+  return ord.indexOf('York') + 1;
+}
+
+function lineChart(host, rows, opts) {
+  // rows: [{name, vals, color, width, dash, york}]
+  host.innerHTML = '';
+  const W = opts.w || 1000, H = opts.h || 380, L = 56, R = opts.r || 150, T = 14, B = 30;
+  const all = rows.flatMap((r) => r.vals.filter((v) => v != null && isFinite(v)));
+  if (!all.length) { host.innerHTML = '<div class="empty">No students in this selection.</div>'; return; }
+  let lo = Math.min(...all, opts.base ?? Infinity), hi = Math.max(...all, opts.base ?? -Infinity);
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const ticks = niceTicks(lo, hi, 6); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const x = (i) => L + (i / (NY - 1)) * (W - L - R), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label }, host);
+  for (const t of ticks) {
+    el('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: t === opts.base ? 'zero' : 'gridl' }, svg);
+    el('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end' }, svg).textContent = opts.tick(t);
+  }
+  Y.forEach((yr, i) => { if (i % (opts.every || 2) === 0 || i === NY - 1) el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = yl(yr); });
+  const ends = [];
+  for (const r of rows.slice().sort((a, b) => !!a.york - !!b.york)) {
+    const pts = r.vals.map((v, i) => (v == null || !isFinite(v) ? null : [x(i), y(v)]));
+    let d = '', pen = false; pts.forEach((p) => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); pen = true; });
+    el('path', { d, fill: 'none', stroke: r.color, 'stroke-width': r.width || 2, 'stroke-dasharray': r.dash || '', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    const last = pts[NY - 1]; if (last) { el('circle', { cx: last[0], cy: last[1], r: r.york ? 5 : 3.5, fill: r.color, stroke: 'var(--panel)', 'stroke-width': 2 }, svg); ends.push({ r, y: last[1], v: r.vals[NY - 1] }); }
+  }
+  // end labels, nudged apart
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  for (const e of ends) { const t = el('text', { x: W - R + 10, y: e.y + 4, class: 'lbl' + (e.r.york ? ' york' : '') }, svg); t.textContent = `${e.r.name} ${opts.end(e.v)}`; if (!e.r.york) t.style.fill = 'var(--ink2)'; }
+  // hover: crosshair + tooltip
+  const tp = tip(host), cross = el('line', { y1: T, y2: H - B, stroke: 'var(--axis)', 'stroke-dasharray': '3 3', opacity: 0 }, svg);
+  const hit = el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' }, svg);
+  hit.onmousemove = (ev) => {
+    const b = svg.getBoundingClientRect(), sx = (ev.clientX - b.left) * (W / b.width), i = Math.max(0, Math.min(NY - 1, Math.round(((sx - L) / (W - L - R)) * (NY - 1))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+    const list = rows.slice().sort((a, b) => (b.vals[i] ?? -1e9) - (a.vals[i] ?? -1e9));
+    const hb = host.getBoundingClientRect();
+    tp.show(`<div class="h">${yl(Y[i])}</div>` + list.map((r) => `<div class="r${r.york ? ' y' : ''}"><span>${r.name}</span><span>${opts.tipv(r, i)}</span></div>`).join(''), ev.clientX - hb.left, ev.clientY - hb.top);
+  };
+  hit.onmouseleave = () => { tp.hide(); cross.setAttribute('opacity', 0); };
+}
+
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))), f = step0 / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+function hbars(host, items, opts) {
+  // items: [{label, v, york, note}] horizontal bars from a zero line, % change
+  host.innerHTML = '';
+  const W = 1000, rowH = 46, L = 260, R = 120, H = items.length * rowH + 30;
+  const vals = items.map((d) => d.v), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const x = (v) => L + ((v - lo) / (hi - lo || 1)) * (W - L - R);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label }, host);
+  for (const t of niceTicks(lo, hi, 5)) { if (t < lo || t > hi) continue; el('line', { x1: x(t), x2: x(t), y1: 0, y2: H - 24, class: t === 0 ? 'zero' : 'gridl' }, svg); el('text', { x: x(t), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = fp(t, 0); }
+  const tp = tip(host);
+  items.forEach((d, i) => {
+    const y = i * rowH, x0 = x(Math.min(0, d.v)), w = Math.max(3, Math.abs(x(d.v) - x(0)));
+    el('text', { x: 0, y: y + 21, class: 'lbl' + (d.york ? ' york' : '') }, svg).textContent = d.label;
+    if (d.sub) el('text', { x: 0, y: y + 37 }, svg).textContent = d.sub;
+    el('rect', { x: x0, y: y + 8, width: w, height: 22, rx: 4, fill: d.york ? 'var(--york)' : 'var(--ont)', opacity: d.dim ? 0.55 : 1 }, svg);
+    el('text', { x: d.v >= 0 ? x(d.v) + 8 : x(d.v) - 8, y: y + 24, 'text-anchor': d.v >= 0 ? 'start' : 'end', class: 'val' + (d.york ? ' york' : '') }, svg).textContent = fp(d.v, 0);
+    const hit = el('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, svg);
+    hit.onmousemove = (ev) => { const b = host.getBoundingClientRect(); tp.show(`<div class="h">${d.label}</div>${d.tip}`, ev.clientX - b.left, ev.clientY - b.top); };
+    hit.onmouseleave = tp.hide;
+  });
+}
+
+// ---------------- sections ----------------
+function render() {
+  save(); buildFilters();
+  const scope = scopeName();
+  document.getElementById('showing').innerHTML = 'Showing: <b>' + scope.map(esc).join(' · ') + '</b> · top 5 universities and all of Ontario';
+  const ser = Object.fromEntries([...ENT, ONT].map((e) => [e, series(e)]));
+  const peers = ENT.filter((e) => e !== 'York');
+  const peerSum = Y.map((_, i) => peers.reduce((s, e) => s + ser[e][i], 0));
+  const y0 = ser.York[0], y1 = ser.York[NY - 1];
+
+  // 1. position
+  const r0 = rankBars(document.getElementById('rank0'), 0, '2012-13');
+  const r1 = rankBars(document.getElementById('rank1'), NY - 1, '2024-25');
+  document.getElementById('s1-t0').textContent = `2012-13: York ranked #${r0}`;
+  document.getElementById('s1-t1').textContent = `2024-25: York ranked #${r1}`;
+  const big = document.getElementById('s1-big');
+  if (!y0 && !y1) big.innerHTML = 'York has no students in this selection.';
+  else {
+    const and = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+    const ahead0 = ENT.filter((e) => e !== 'York' && ser[e][0] < y0), behindNow = ENT.filter((e) => e !== 'York' && ser[e][NY - 1] > y1 && ser[e][0] < y0);
+    const next = (i) => Math.max(0, ...ENT.filter((e) => e !== 'York' && ser[e][i] <= ser.York[i]).map((e) => ser[e][i]));
+    const lead0 = y0 - next(0), lead1 = y1 - next(NY - 1);
+    let tail;
+    if (behindNow.length) tail = `By 2024-25 ${and(behindNow)} had overtaken York, which is now <span class="y">#${r1}</span>.`;
+    else if (r1 === r0 && ahead0.length && lead1 < lead0) tail = `It is still #${r1} in 2024-25, but its lead over the next university has shrunk from ${fmt(lead0)} students to <span class="y">${fmt(lead1)}</span>.`;
+    else tail = `In 2024-25 it is <span class="y">#${r1}</span>.`;
+    big.innerHTML = `In 2012-13 York was <span class="y">#${r0} of the top 5</span> with ${fmt(y0)} students` + (ahead0.length ? `, ahead of ${and(ahead0)}` : '') + '. ' + tail;
+  }
+
+  // 2. performance
+  const gY = pct(y0, y1), gP = pct(peerSum[0], peerSum[NY - 1]), gO = pct(ser[ONT][0], ser[ONT][NY - 1]);
+  const keep = y0 > 0 ? Math.round(y0 * (1 + (gP ?? 0) / 100)) - y1 : 0;
+  document.getElementById('s2-tiles').innerHTML =
+    `<div class="tile york"><div class="t">York, 2012-13 to 2024-25</div><div class="v">${fp(gY)}</div><div class="d">${fmt(y0)} → ${fmt(y1)} students (${fs(y1 - y0)})</div></div>` +
+    `<div class="tile"><div class="t">Other 4 of the top 5, combined</div><div class="v">${fp(gP)}</div><div class="d">${fmt(peerSum[0])} → ${fmt(peerSum[NY - 1])} (${fs(peerSum[NY - 1] - peerSum[0])})</div></div>` +
+    `<div class="tile"><div class="t">All Ontario universities</div><div class="v">${fp(gO)}</div><div class="d">${fmt(ser[ONT][0])} → ${fmt(ser[ONT][NY - 1])}</div></div>` +
+    `<div class="tile"><div class="t">Had York grown like the other four</div><div class="v">${keep > 0 ? fs(keep) : '–'}</div><div class="d">${keep > 0 ? 'more students than it has in 2024-25' : 'York kept pace in this selection'}</div></div>`;
+  const idx = (s) => s.map((v) => (s[0] > 0 ? (v / s[0] - 1) * 100 : null));
+  const rows = [
+    ...peers.map((e) => ({ name: e, vals: idx(ser[e]), raw: ser[e], color: 'var(--peer)', width: 1.6 })),
+    { name: 'Ontario', vals: idx(ser[ONT]), raw: ser[ONT], color: 'var(--ont)', width: 2.2, dash: '6 5' },
+    { name: 'York', vals: idx(ser.York), raw: ser.York, color: 'var(--york)', width: 4, york: true },
+  ];
+  document.getElementById('s2-legend').innerHTML = `<span><i style="border-color:var(--york)"></i>York</span><span><i style="border-color:var(--peer)"></i>Other top 5 universities</span><span><i style="border-color:var(--ont);border-top-style:dashed"></i>All Ontario universities</span>`;
+  lineChart(document.getElementById('growth'), rows, { base: 0, label: 'Change in students since 2012-13', tick: (t) => fp(t, 0), end: (v) => fp(v, 0), tipv: (r, i) => `${fmt(r.raw[i])} · ${fp(r.vals[i])}` });
+  const tRows = ENT.map((e) => [e, ser[e]]).sort((a, b) => b[1][NY - 1] - a[1][NY - 1]);
+  document.getElementById('s2-table').innerHTML = '<thead><tr><th>University</th><th>2012-13</th><th>2024-25</th><th>Change</th><th>% change</th></tr></thead><tbody>' +
+    [...tRows, ['Ontario (all universities)', ser[ONT]]].map(([e, s]) => { const g = pct(s[0], s[NY - 1]); return `<tr class="${e === 'York' ? 'york' : e.startsWith('Ontario') ? 'ont' : ''}"><td>${e}</td><td>${fmt(s[0])}</td><td>${fmt(s[NY - 1])}</td><td class="${cls(s[NY - 1] - s[0])}">${fs(s[NY - 1] - s[0])}</td><td class="${cls(g)}">${fp(g)}</td></tr>`; }).join('') + '</tbody>';
+
+  // 3. share
+  const sh = (e) => ser[e].map((v, i) => (ser[ONT][i] > 0 ? (v / ser[ONT][i]) * 100 : null));
+  const ys = sh('York'), s0 = ys[0], s1 = ys[NY - 1];
+  document.getElementById('s3-h').textContent = s0 == null ? "York's share of Ontario students" : s1 < s0 ? "York's share of Ontario students has shrunk" : "York's share of Ontario students has grown here";
+  const atOld = s0 != null ? Math.round((s0 / 100) * ser[ONT][NY - 1]) : 0;
+  document.getElementById('s3-tiles').innerHTML =
+    `<div class="tile york"><div class="t">York's share of Ontario students</div><div class="v">${s0 == null ? '–' : s0.toFixed(1) + '% → ' + s1.toFixed(1) + '%'}</div><div class="d">2012-13 → 2024-25 (${fpp(s1 - s0)})</div></div>` +
+    `<div class="tile"><div class="t">York in 2024-25 at its 2012-13 share</div><div class="v">${fmt(atOld)}</div><div class="d">students, ${atOld - y1 > 0 ? fmt(atOld - y1) + ' more than it has' : 'York holds its share here'}</div></div>` +
+    `<div class="tile"><div class="t">York's slice of Ontario's growth</div><div class="v">${ser[ONT][NY - 1] - ser[ONT][0] > 0 ? Math.max(0, ((y1 - y0) / (ser[ONT][NY - 1] - ser[ONT][0])) * 100).toFixed(1) + '%' : '–'}</div><div class="d">of Ontario's ${fs(ser[ONT][NY - 1] - ser[ONT][0])} new students went to York</div></div>`;
+  lineChart(document.getElementById('share'), [{ name: 'York', vals: ys, raw: ser.York, color: 'var(--york)', width: 4, york: true }], { w: 560, h: 330, r: 70, every: 4, label: "York's share of Ontario students", tick: (t) => t.toFixed(t < 2 ? 2 : 1) + '%', end: (v) => v.toFixed(1) + '%', tipv: (r, i) => `${ys[i] == null ? '–' : ys[i].toFixed(2) + '%'} · ${fmt(ser.York[i])} of ${fmt(ser[ONT][i])}` });
+  document.getElementById('s3-table').innerHTML = '<thead><tr><th>University</th><th>2012-13</th><th>2024-25</th><th>Change</th></tr></thead><tbody>' +
+    ENT.map((e) => [e, sh(e)]).sort((a, b) => (b[1][NY - 1] ?? 0) - (a[1][NY - 1] ?? 0)).map(([e, s]) => `<tr class="${e === 'York' ? 'york' : ''}"><td>${e}</td><td>${s[0] == null ? '–' : s[0].toFixed(1) + '%'}</td><td>${s[NY - 1] == null ? '–' : s[NY - 1].toFixed(1) + '%'}</td><td class="${cls(s[NY - 1] - s[0])}">${s[0] == null ? '–' : fpp(s[NY - 1] - s[0])}</td></tr>`).join('') + '</tbody>';
+
+  drill();
+}
+
+// 4. where York lost ground: fields (or programs in the picked field), gap vs keeping its share of Ontario
+function drill() {
+  const byProg = !!S.field;
+  const keys = byProg ? Object.keys(pm).filter(progOk) : Object.keys(fmeta).filter(fieldOk);
+  const st = (k) => byProg ? { ...S, field: pm[k][1], prog: k } : { ...S, field: k, prog: '' };
+  const rows = keys.map((k) => {
+    const s = st(k), yv = series('York', s), on = series(ONT, s);
+    const sh0 = on[0] ? yv[0] / on[0] : 0, gap = Math.round(sh0 * on[NY - 1]) - yv[NY - 1];
+    return { k, name: byProg ? pm[k][0] : fmeta[k][0], y0: yv[0], y1: yv[NY - 1], gY: pct(yv[0], yv[NY - 1]), gO: pct(on[0], on[NY - 1]), sh0: sh0 * 100, sh1: on[NY - 1] ? (yv[NY - 1] / on[NY - 1]) * 100 : 0, gap };
+  }).filter((r) => r.y0 || r.y1).sort((a, b) => b.gap - a.gap);
+  const lv = S.level === 'All levels' ? '' : ' (' + S.level.toLowerCase() + ')';
+  document.getElementById('s4-sub').innerHTML = byProg
+    ? `Programs in <b>${esc(fmeta[S.field][0])}</b>${lv}, ranked by how many more students York would have in 2024-25 had it kept its 2012-13 share of Ontario students. <a href="#" id="s4-up">Back to all fields</a>`
+    : `Fields of study${lv}${S.area !== 'all' ? ', ' + (S.area === 'stem' ? 'STEM' : 'non-STEM') + ' only' : ''}, ranked by how many more students York would have in 2024-25 had it kept its 2012-13 share of Ontario students. Click a field to see its programs and filter the page.`;
+  const up = document.getElementById('s4-up'); if (up) up.onclick = (e) => { e.preventDefault(); S.field = ''; S.prog = ''; render(); };
+  const maxGap = Math.max(1, ...rows.map((r) => Math.abs(r.gap)));
+  document.getElementById('s4-table').innerHTML = `<thead><tr><th>${byProg ? 'Program' : 'Field of study'}</th><th>York 2012-13</th><th>York 2024-25</th><th>York % change</th><th>Ontario % change</th><th>York share of Ontario</th><th>Students lost vs keeping share</th></tr></thead><tbody>` +
+    (rows.map((r) => `<tr data-k="${r.k}"${(byProg ? S.prog : S.field) === r.k ? ' class="york"' : ''}><td>${esc(r.name)}</td><td>${fmt(r.y0)}</td><td>${fmt(r.y1)}</td><td class="${cls(r.gY)}">${r.y0 ? fp(r.gY, 0) : 'new'}</td><td class="${cls(r.gO)}">${fp(r.gO, 0)}</td><td>${r.sh0.toFixed(1)}% → ${r.sh1.toFixed(1)}%</td><td><span class="bar-in" style="width:${Math.round((Math.abs(r.gap) / maxGap) * 70)}px;background:${r.gap > 0 ? 'var(--york)' : 'var(--up)'}"></span> ${r.gap > 0 ? fmt(r.gap) : r.gap < 0 ? 'gained ' + fmt(-r.gap) : '0'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No students in this selection.</td></tr>') + '</tbody>';
+  document.querySelectorAll('#s4-table tbody tr[data-k]').forEach((tr) => tr.onclick = () => { const k = tr.dataset.k; if (byProg) { S.prog = S.prog === k ? '' : k; } else { S.field = k; S.prog = ''; } render(); document.getElementById('s1').scrollIntoView({ behavior: 'smooth' }); });
+  const tg = rows.reduce((s, r) => s + Math.max(0, r.gap), 0), lost = rows.filter((r) => r.gap > 0).length;
+  document.getElementById('s4-note').textContent = rows.length ? `York lost share in ${lost} of ${rows.length} ${byProg ? 'programs' : 'fields'}. "Students lost" = York's 2012-13 share of Ontario students in that ${byProg ? 'program' : 'field'} × Ontario's 2024-25 students, minus York's 2024-25 students. Green = York gained share.` : '';
+}
+
+render();
+</script>
+</body>
+</html>

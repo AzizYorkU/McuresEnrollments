@@ -6,6 +6,8 @@ How York University's enrolment compares with other Ontario universities, fiscal
 
 **Local copy:** a static copy of the dashboard in `docs/`. Double-click `serve.cmd` (needs Python) to open it at http://127.0.0.1:8000, reachable only from your own computer. It works offline: d3 v7.9.0 is bundled in `docs/d3.min.js`.
 
+**York at a glance:** https://azizyorku.github.io/McuresEnrollments/glance.html — a short overview page: York among the top 5, growth and share of Ontario since 2012-13, with level / STEM / field / program filters. Rebuild with `python scripts/glance_data.py` then `python scripts/gen_glance.py`.
+
 **Claude dashboard:** https://claude.ai/artifact/74HZbzDpJKKZejBnGEivkX
 
 ## What the dashboard shows
